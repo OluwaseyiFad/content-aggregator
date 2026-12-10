@@ -48,17 +48,20 @@ Run it on a schedule (cron, or your host's scheduled tasks) instead of keeping b
 
 ## Deploy
 
-The included `Dockerfile` builds a small production image: static files are collected at build time, migrations run on start, and gunicorn serves the app with one threaded worker.
+The included `Dockerfile` builds a small production image that runs on any server with Docker or any container platform (Fly.io, Render, Railway and similar):
 
-It currently runs on **Coolify**:
+- static files are collected at build time and served by WhiteNoise
+- migrations run when the container starts
+- gunicorn serves the app on port **8000** with one threaded worker, which keeps memory use around 80 MB
 
-| Piece | Setup |
-|---|---|
-| App | Dockerfile build, port 8000, capped at 384 MB RAM and 0.5 CPU |
-| Database | Coolify PostgreSQL 16 (Alpine), private, capped at 256 MB RAM |
-| Uploads | Persistent volume mounted at `/app/media` |
-| Feed refresh | Scheduled task `python manage.py fetch_feeds` every 12 hours |
-| Cleanup | Weekly scheduled task that runs `cleanup_old_content` |
+A minimal production setup:
+
+1. **Database:** create a PostgreSQL database and set `DATABASE_URL`.
+2. **App:** build the Dockerfile, expose port 8000, and set the environment variables below. Put it behind your platform's HTTPS proxy or load balancer.
+3. **Uploads:** mount persistent storage at `/app/media` so uploaded images survive redeploys, or set `SERVE_MEDIA=False` and serve media from object storage.
+4. **Feed refresh:** schedule `python manage.py fetch_feeds` every 12 hours with your platform's cron or scheduled jobs, run inside the app container.
+5. **Cleanup:** optionally schedule `python manage.py fetch_feeds --cleanup` once a week to delete articles older than 30 days.
+6. **Owner account:** run `python manage.py createsuperuser` once inside the container, then sign in at `/admin/`.
 
 No Celery worker, Celery Beat or Redis is needed in production.
 
@@ -74,7 +77,7 @@ No Celery worker, Celery Beat or Redis is needed in production.
 | `DEVELOPMENT_MODE` | No | `True` uses SQLite instead of `DATABASE_URL` |
 | `SERVE_MEDIA` | No | Serve uploaded files from Django (default `True`; set `False` if media moves to object storage) |
 
-In production the app expects to sit behind an HTTPS proxy (Coolify's Traefik). It trusts the proxy's `X-Forwarded-Proto` header and redirects HTTP to HTTPS.
+In production the app expects to sit behind an HTTPS proxy. It trusts the proxy's `X-Forwarded-Proto` header and redirects HTTP to HTTPS, so make sure your proxy sets that header.
 
 ## Tests
 
