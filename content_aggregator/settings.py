@@ -117,6 +117,13 @@ DEBUG = os.getenv("DEBUG", "False") == "True"
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 
+# Full origins (https://example.com) allowed to submit forms, e.g. the admin login.
+CSRF_TRUSTED_ORIGINS = [o for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+
+# Serve uploaded media from Django itself (fine for a small site on one server
+# with a persistent volume). Turn off if media moves to object storage.
+SERVE_MEDIA = os.getenv("SERVE_MEDIA", "True") == "True"
+
 DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "False") == "True"
 
 # Application definition
@@ -198,7 +205,7 @@ else:
             "(DEVELOPMENT_MODE is False). Set it before starting the server."
         )
     DATABASES = {
-        "default": dj_database_url.parse(_database_url),
+        "default": dj_database_url.parse(_database_url, conn_max_age=60, conn_health_checks=True),
     }
 # elif len(sys.argv) > 0 and sys.argv[1] != 'collectstatic':
 #     if os.getenv("DATABASE_URL", None) is None:
@@ -304,6 +311,9 @@ CKEDITOR_RESTRICT_BY_USER = True
 
 # Production security hardening — only active when DEBUG is off
 if not DEBUG:
+    # The reverse proxy (Coolify/Traefik) terminates HTTPS; trust its header so
+    # SECURE_SSL_REDIRECT does not loop.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = True

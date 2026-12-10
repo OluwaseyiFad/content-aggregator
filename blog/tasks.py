@@ -18,8 +18,11 @@ from .utils import save_new_contents
 def fetch_and_save(_feeds, content_model):
      print("Saving contents....")
      for feed_url in _feeds:
-        _feed = feedparser.parse(feed_url)
-        save_new_contents(_feed, content_model)
+        try:
+            _feed = feedparser.parse(feed_url)
+            save_new_contents(_feed, content_model)
+        except Exception as exc:  # one unreachable feed must not drop the whole group
+            print(f"Skipping {feed_url}: {exc}")
 
 
 @shared_task
