@@ -100,8 +100,6 @@ class AdminDashboardView(LoginRequiredMixin, StaffRequiredMixin, TemplateView):
             'total_uiux': UiUxContent.objects.count(),
             'total_mobile': MobilePcContent.objects.count(),
             'total_jobs': JobUpdatesContent.objects.count(),
-            'total_medical': MedicalNewsContent.objects.count(),
-            'total_ai_imaging': AIMedicalImagingContent.objects.count(),
         }
 
         # Calculate total RSS content
@@ -120,37 +118,12 @@ class AdminDashboardView(LoginRequiredMixin, StaffRequiredMixin, TemplateView):
         # Recent content (last 10 from each major category)
         context['recent_general'] = GeneralContent.objects.order_by('-pub_date')[:5]
         context['recent_ai'] = AIContent.objects.order_by('-pub_date')[:5]
-        context['recent_medical'] = MedicalNewsContent.objects.order_by('-pub_date')[:5]
 
         # Bookmarks stats
         context['total_bookmarks'] = UserBookmark.objects.count()
         context['recent_bookmarks'] = UserBookmark.objects.filter(created_at__gte=week_ago).count()
 
         # Import models from other apps for comprehensive stats
-        try:
-            from forum.models import Post as ForumPost
-            context['total_forum_posts'] = ForumPost.objects.count()
-            context['recent_forum_posts'] = ForumPost.objects.order_by('-created_on')[:5]
-        except Exception:
-            logger.exception("Failed to load forum stats for admin dashboard")
-            context['total_forum_posts'] = 0
-            context['recent_forum_posts'] = []
-
-        try:
-            from medical_imaging.models import MedicalImagingArticle, ArticleComment
-            context['total_medical_articles'] = MedicalImagingArticle.objects.count()
-            context['published_medical_articles'] = MedicalImagingArticle.objects.filter(status='published').count()
-            context['draft_medical_articles'] = MedicalImagingArticle.objects.filter(status='draft').count()
-            context['pending_comments'] = ArticleComment.objects.filter(is_approved=False).count()
-            context['recent_medical_articles'] = MedicalImagingArticle.objects.order_by('-created_at')[:5]
-        except Exception:
-            logger.exception("Failed to load medical imaging stats for admin dashboard")
-            context['total_medical_articles'] = 0
-            context['published_medical_articles'] = 0
-            context['draft_medical_articles'] = 0
-            context['pending_comments'] = 0
-            context['recent_medical_articles'] = []
-
         try:
             from personal_blog.models import BlogPost
             context['total_blog_posts'] = BlogPost.objects.count()
@@ -159,14 +132,5 @@ class AdminDashboardView(LoginRequiredMixin, StaffRequiredMixin, TemplateView):
             logger.exception("Failed to load personal blog stats for admin dashboard")
             context['total_blog_posts'] = 0
             context['recent_blog_posts'] = []
-
-        try:
-            from stories.models import Story
-            context['total_stories'] = Story.objects.count()
-            context['recent_stories'] = Story.objects.order_by('-created_at')[:5]
-        except Exception:
-            logger.exception("Failed to load stories stats for admin dashboard")
-            context['total_stories'] = 0
-            context['recent_stories'] = []
 
         return context

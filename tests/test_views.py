@@ -2,7 +2,6 @@ from django.core import mail
 from django.test import TestCase, Client
 from django.urls import reverse
 
-from forum.models import Category, Post, Comments
 
 
 class HomePageViewTestCase(TestCase):
@@ -45,72 +44,23 @@ class MobilePcViewTestCase(HomePageViewTestCase):
 
 # --------------------------------------------TEST CASES FOR FORUM VIEWS-------------------------------------------#
 
-class IndexViewTestCase(TestCase):
-    def setUp(self):
-        Category.objects.create(name="Technology")
-        Category.objects.create(name="Science")
-        post = Post.objects.create(
-            title="How to build a website",
-            body="Lorem ipsum dolor sit amet...",
-        )
-        post.categories.set(Category.objects.filter(name="Technology"))
-        post = Post.objects.create(
-            title="How to build a mobile app",
-            body="Lorem ipsum dolor sit amet...",
-        )
-        post.categories.set(Category.objects.filter(name="Technology"))
+class RemovedSectionsTestCase(TestCase):
+    """Tech Blog, Short Stories, AI & Medical Imaging, About and public login were removed."""
 
-    def test_index_view(self):
-        response = self.client.get(reverse('forum:index'))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Technology")
-        self.assertContains(response, "How to build a website")
-        self.assertContains(response, "How to build a mobile app")
+    def test_removed_pages_return_404(self):
+        for path in ["/tech-blog/", "/stories/", "/medical-imaging/", "/about/", "/user/login/", "/user/signup/"]:
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_menu_has_no_login_or_removed_sections(self):
+        html = self.client.get(reverse("blog:homepage")).content.decode()
+        for text in ["Login", "Tech Blog", "Short Stories", "Medical Imaging", "About Us", "lumestri"]:
+            with self.subTest(text=text):
+                self.assertNotIn(text, html)
+        self.assertIn("Personal Blog", html)
+        self.assertIn("Artificial Intelligence", html)
 
-class CategoryViewTestCase(TestCase):
-    def setUp(self):
-        Category.objects.create(name="Technology")
-        Category.objects.create(name="Science")
-        post = Post.objects.create(
-            title="How to build a website",
-            body="Lorem ipsum dolor sit amet...",
-        )
-        post.categories.set(Category.objects.filter(name="Technology"))
-        post = Post.objects.create(
-            title="How to build a mobile app",
-            body="Lorem ipsum dolor sit amet...",
-        )
-        post.categories.set(Category.objects.filter(name="Technology"))
-
-    def test_category_view(self):
-        response = self.client.get(reverse('forum:category', kwargs={'category': 'Technology'}))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Technology")
-        self.assertContains(response, "How to build a website")
-        self.assertContains(response, "How to build a mobile app")
-
-
-class PostViewTestCase(TestCase):
-    def setUp(self):
-        Category.objects.create(name="Technology")
-        self.post = Post.objects.create(
-            title="How to build a website",
-            body="Lorem ipsum dolor sit amet...",
-        )
-        self.post.categories.set(Category.objects.filter(name="Technology"))
-        Comments.objects.create(
-            author="Jane Doe",
-            body="Great tutorial!",
-            post=self.post,
-        )
-        Comments.objects.create(
-            author="John Doe",
-            body="Thanks for sharing!",
-            post=self.post,
-        )
-
-    def test_post_view(self):
-        response = self.client.get(reverse('forum:post', kwargs={'pk': self.post.pk}))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "How to build a website")
+    def test_owner_pages_send_anonymous_visitors_to_admin_login(self):
+        response = self.client.get(reverse("personal_blog:create_post"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/admin/login/"))

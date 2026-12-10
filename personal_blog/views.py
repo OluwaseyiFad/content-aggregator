@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.views import redirect_to_login
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Max
 from django.views.generic import View, DetailView, ListView
@@ -18,7 +19,7 @@ class AuthorRequiredMixin:
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect('user-creation:login')
+            return redirect_to_login(self.request.get_full_path())
         if request.user.is_superuser or request.user.is_staff:
             return super().dispatch(request, *args, **kwargs)
         if hasattr(request.user, 'profile'):
@@ -69,7 +70,7 @@ class PostDetailView(DetailView, FormMixin):
 
     def post(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect('user-creation:login')
+            return redirect_to_login(self.request.get_full_path())
         self.object = self.get_object()
         form = self.get_form()
         if form.is_valid():

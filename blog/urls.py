@@ -6,7 +6,6 @@ from .views import *
 app_name = 'blog'
 urlpatterns = [
     path("", HomePageView.as_view(), name="homepage"),
-    path('about/', TemplateView.as_view(template_name='about.html'), name='about'),
     path('terms/', TemplateView.as_view(template_name='terms_and_conditions.html'), name='terms'),
     path('cookies-policy/', TemplateView.as_view(template_name='cookie_policy.html'), name='cookies-policy'),
     path("python/", PythonPageView.as_view(), name="python-page"),

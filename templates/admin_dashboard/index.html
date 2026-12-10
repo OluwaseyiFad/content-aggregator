@@ -41,10 +41,7 @@
                 <h3>Content</h3>
                 <ul class="actions stacked">
                     <li><a href="{% url 'admin:index' %}" class="button primary fit">Django Admin</a></li>
-                    <li><a href="{% url 'forum:create-post' %}" class="button fit">New Tech Post</a></li>
-                    <li><a href="{% url 'medical_imaging:create_article' %}" class="button fit">New Medical Article</a></li>
                     <li><a href="{% url 'personal_blog:create_post' %}" class="button fit">New Blog Post</a></li>
-                    <li><a href="{% url 'stories:create_story' %}" class="button fit">New Story</a></li>
                 </ul>
             </div>
             <div class="col-4 col-12-medium">
@@ -52,19 +49,14 @@
                 <ul class="actions stacked">
                     <li><a href="{% url 'admin:blog_rssfeed_changelist' %}" class="button fit">Manage RSS Feeds</a></li>
                     <li><a href="{% url 'admin:auth_user_changelist' %}" class="button fit">Manage Users</a></li>
-                    <li><a href="{% url 'medical_imaging:my_articles' %}" class="button fit">My Medical Articles</a></li>
                     <li><a href="{% url 'personal_blog:my_posts' %}" class="button fit">My Blog Posts</a></li>
-                    <li><a href="{% url 'stories:my_stories' %}" class="button fit">My Stories</a></li>
                 </ul>
             </div>
             <div class="col-4 col-12-medium">
                 <h3>View Content</h3>
                 <ul class="actions stacked">
                     <li><a href="{% url 'blog:homepage' %}" class="button fit">Homepage</a></li>
-                    <li><a href="{% url 'medical_imaging:index' %}" class="button fit">Medical Imaging</a></li>
                     <li><a href="{% url 'personal_blog:index' %}" class="button fit">Personal Blog</a></li>
-                    <li><a href="{% url 'stories:index' %}" class="button fit">Stories</a></li>
-                    <li><a href="{% url 'forum:index' %}" class="button fit">Tech Blog</a></li>
                 </ul>
             </div>
         </div>
@@ -98,8 +90,6 @@
                             <tr><td>UI/UX</td><td>{{ stats.total_uiux }}</td></tr>
                             <tr><td>Mobile & PC</td><td>{{ stats.total_mobile }}</td></tr>
                             <tr><td>Job Updates</td><td>{{ stats.total_jobs }}</td></tr>
-                            <tr><td>Medical News</td><td>{{ stats.total_medical }}</td></tr>
-                            <tr><td>AI Medical Imaging</td><td>{{ stats.total_ai_imaging }}</td></tr>
                         </tbody>
                         <tfoot>
                             <tr><td><strong>Total</strong></td><td><strong>{{ total_rss_content }}</strong></td></tr>
@@ -120,11 +110,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td>Tech Blog Posts</td><td>{{ total_forum_posts }}</td></tr>
-                            <tr><td>Medical Articles (Published)</td><td>{{ published_medical_articles }}</td></tr>
-                            <tr><td>Medical Articles (Draft)</td><td>{{ draft_medical_articles }}</td></tr>
                             <tr><td>Personal Blog Posts</td><td>{{ total_blog_posts }}</td></tr>
-                            <tr><td>Stories</td><td>{{ total_stories }}</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -144,19 +130,6 @@
             </div>
         </div>
     </section>
-
-    <!-- Moderation -->
-    {% if pending_comments > 0 %}
-    <section>
-        <header class="major">
-            <h2>Pending Moderation</h2>
-        </header>
-        <div class="box" style="background: #fff3cd; border-color: #ffc107;">
-            <p><strong>{{ pending_comments }}</strong> comment(s) pending approval</p>
-            <a href="{% url 'admin:medical_imaging_articlecomment_changelist' %}" class="button primary small">Review Comments</a>
-        </div>
-    </section>
-    {% endif %}
 
     <!-- RSS Feed Management -->
     <section>
@@ -214,53 +187,23 @@
         </header>
 
         <div class="row">
-            <!-- Recent Medical Articles -->
-            <div class="col-6 col-12-medium">
-                <h3>Recent Medical Articles</h3>
-                <ul>
-                    {% for article in recent_medical_articles %}
-                    <li>
-                        <a href="{{ article.get_absolute_url }}">{{ article.title|truncatewords:10 }}</a>
-                        <br><small>{{ article.created_at|date:"M d, Y" }} - {{ article.get_status_display }}</small>
-                    </li>
-                    {% empty %}
-                    <li>No medical articles yet.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-
             <!-- Recent Blog Posts -->
             <div class="col-6 col-12-medium">
-                <h3>Recent Tech Posts</h3>
+                <h3>Recent Blog Posts</h3>
                 <ul>
-                    {% for post in recent_forum_posts %}
+                    {% for post in recent_blog_posts %}
                     <li>
                         <a href="{{ post.get_absolute_url }}">{{ post.title|truncatewords:10 }}</a>
                         <br><small>{{ post.created_at|date:"M d, Y" }}</small>
                     </li>
                     {% empty %}
-                    <li>No tech posts yet.</li>
+                    <li>No blog posts yet.</li>
                     {% endfor %}
                 </ul>
             </div>
         </div>
 
         <div class="row">
-            <!-- Recent Stories -->
-            <div class="col-6 col-12-medium">
-                <h3>Recent Stories</h3>
-                <ul>
-                    {% for story in recent_stories %}
-                    <li>
-                        <a href="{{ story.get_absolute_url }}">{{ story.title|truncatewords:10 }}</a>
-                        <br><small>{{ story.created_at|date:"M d, Y" }}</small>
-                    </li>
-                    {% empty %}
-                    <li>No stories yet.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-
             <!-- Recent RSS Content -->
             <div class="col-6 col-12-medium">
                 <h3>Recent RSS Content (General)</h3>

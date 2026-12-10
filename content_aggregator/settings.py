@@ -65,20 +65,12 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'blog.tasks.fetch_mobile_pc_content',
         'schedule': 12 * 60 * 60,  # 12 hours
     },
-    'fetch-medical-news': {
-        'task': 'blog.tasks.fetch_medical_news',
-        'schedule': 12 * 60 * 60,  # 12 hours
-    },
     'fetch-python-content': {
         'task': 'blog.tasks.fetch_python_content',
         'schedule': 12 * 60 * 60,  # 12 hours
     },
     'fetch-ui-ux-content': {
         'task': 'blog.tasks.fetch_ui_ux_content',
-        'schedule': 12 * 60 * 60,  # 12 hours
-    },
-    'fetch-ai-medical-imaging': {
-        'task': 'blog.tasks.fetch_ai_medical_imaging',
         'schedule': 12 * 60 * 60,  # 12 hours
     },
     'fetch-tech-jobs': {
@@ -138,11 +130,7 @@ INSTALLED_APPS = [
 
     # My apps
     "blog.apps.BlogConfig",
-    "forum.apps.ForumConfig",
-    "user_creation.apps.UserCreationConfig",
-    "medical_imaging.apps.MedicalImagingConfig",
     "personal_blog.apps.PersonalBlogConfig",
-    "stories.apps.StoriesConfig",
 
     # Third-Party Apps
     'django_celery_beat',
@@ -179,7 +167,6 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'django.template.context_processors.media',
-                'forum.context_processors.get_recent_posts',
             ],
         },
     },
@@ -303,7 +290,8 @@ EMAIL_HOST_PASSWORD = os.environ.get('MY_PASSWORD')
 
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
 
-LOGIN_URL = '/user/login/'
+# Only the site owner signs in, privately, through the Django admin.
+LOGIN_URL = '/admin/login/'
 LOGIN_REDIRECT_URL = '/home/'
 
 # CKEditor: isolate uploads per user so users cannot browse each other's files

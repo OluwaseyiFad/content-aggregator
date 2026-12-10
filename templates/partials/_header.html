@@ -8,62 +8,6 @@
     <ul>
         <li><a href="{% url 'blog:homepage' %}">Home</a></li>
 
-        {% if user.is_staff %}
-        <!-- Write New Content -->
-        <li>
-            <span class="opener">Write New</span>
-            <ul>
-                <li><a href="{% url 'medical_imaging:create_article' %}">Medical Article</a></li>
-                <li><a href="{% url 'personal_blog:create_post' %}">Blog Post</a></li>
-                <li><a href="{% url 'stories:create_story' %}">Short Story</a></li>
-                <li><a href="{% url 'forum:create-post' %}">Tech Post</a></li>
-            </ul>
-        </li>
-
-        <!-- My Content -->
-        <li>
-            <span class="opener">My Content</span>
-            <ul>
-                <li><a href="{% url 'medical_imaging:my_articles' %}">My Medical Articles</a></li>
-                <li><a href="{% url 'personal_blog:my_posts' %}">My Blog Posts</a></li>
-                <li><a href="{% url 'stories:my_stories' %}">My Stories</a></li>
-                <li><a href="{% url 'forum:my-posts' %}">My Tech Posts</a></li>
-            </ul>
-        </li>
-        {% endif %}
-
-        <!-- FEATURED: AI & Medical Imaging -->
-        <li>
-            <span class="opener">AI & Medical Imaging</span>
-            <ul>
-                <li><a href="{% url 'medical_imaging:index' %}">Overview</a></li>
-                <li><a href="{% url 'medical_imaging:medical_news' %}">Medical News</a></li>
-                <li><a href="{% url 'medical_imaging:ai_imaging' %}">AI in Imaging</a></li>
-                <li><a href="{% url 'medical_imaging:articles' %}">Articles & Research</a></li>
-            </ul>
-        </li>
-
-        <!-- Personal Blog -->
-        <li>
-            <span class="opener">Personal Blog</span>
-            <ul>
-                <li><a href="{% url 'personal_blog:index' %}">All Posts</a></li>
-                <li><a href="{% url 'personal_blog:progress_boards' %}">Progress Boards</a></li>
-            </ul>
-        </li>
-
-        <!-- Short Stories -->
-        <li>
-            <span class="opener">Short Stories</span>
-            <ul>
-                <li><a href="{% url 'stories:index' %}">Browse Stories</a></li>
-                <li><a href="{% url 'stories:authors' %}">Authors</a></li>
-            </ul>
-        </li>
-
-        <!-- Tech Blog -->
-        <li><a href="{% url 'forum:index' %}">Tech Blog</a></li>
-
         <!-- Tech News (RSS Feeds) -->
         <li>
             <span class="opener">Tech News</span>
@@ -78,60 +22,26 @@
             </ul>
         </li>
 
-        {% if user.is_staff %}
+        <!-- Personal Blog -->
         <li>
-            <span class="opener">Dashboard</span>
+            <span class="opener">Personal Blog</span>
             <ul>
-                <li><a href="{% url 'blog:admin-dashboard' %}">Admin Dashboard</a></li>
+                <li><a href="{% url 'personal_blog:index' %}">All Posts</a></li>
+                <li><a href="{% url 'personal_blog:progress_boards' %}">Progress Boards</a></li>
+            </ul>
+        </li>
+
+        {% if user.is_staff %}
+        <!-- Owner tools: only visible after signing in at /admin/ -->
+        <li>
+            <span class="opener">Owner</span>
+            <ul>
+                <li><a href="{% url 'personal_blog:create_post' %}">Write Blog Post</a></li>
+                <li><a href="{% url 'personal_blog:my_posts' %}">My Blog Posts</a></li>
+                <li><a href="{% url 'blog:admin-dashboard' %}">Dashboard</a></li>
                 <li><a href="{% url 'admin:index' %}">Django Admin</a></li>
             </ul>
         </li>
         {% endif %}
-
-        {% if user.is_authenticated %}
-        <li>
-            <form method="post" action="{% url 'user-creation:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="nav-logout-btn">Logout</button>
-            </form>
-        </li>
-        {% else %}
-        <li><a href="{% url 'user-creation:login' %}">Login</a></li>
-        {% endif %}
     </ul>
 </nav>
-
-		<!-- Section -->
-    <section>
-        <header class="major">
-            <h2>Recent Posts</h2>
-        </header>
-        <div class="mini-posts">
-            {% for post in recent_posts %}
-            <article>
-                <a href="#" class="image"><img src="{{ post.image_url }}" alt="" /></a>
-                <p>{{ post.body | safe | slice:":300" }}.......</p>
-            </article>
-            {% endfor %}
-        </div>
-        <ul class="actions">
-            <li><a href="{% url 'forum:index' %}" class="button">More</a></li>
-        </ul>
-    </section>
-
-<!-- Section -->
-    <section>
-        <header class="major">
-            <h2>Get in touch</h2>
-        </header>
-        <p>Thank you for visiting our website! We value your feedback and want to hear from you. If you have any questions, comments, or suggestions, please don't hesitate to reach out to us. We look forward to hearing from you!</p>
-        <ul class="contact">
-            <li class="icon solid fa-envelope"><a href="mailto:admin@lumestri.dev">admin@lumestri.dev</a></li>
-        </ul>
-        <ul class="actions">
-            <li><a href="{% url 'blog:about' %}" class="button">About Us</a></li>
-        </ul>
-    </section>
-
-
-

@@ -20,10 +20,8 @@ FETCHERS = [
     tasks.fetch_cyber_content,
     tasks.fetch_sd_content,
     tasks.fetch_mobile_pc_content,
-    tasks.fetch_medical_news,
     tasks.fetch_python_content,
     tasks.fetch_ui_ux_content,
-    tasks.fetch_ai_medical_imaging,
     tasks.fetch_tech_jobs,
 ]
 

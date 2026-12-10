@@ -182,37 +182,12 @@ def fetch_ai_content():
         "https://aws.amazon.com/blogs/machine-learning/feed/",
         "https://www.marktechpost.com/feed/",
         "https://towardsdatascience.com/feed/",
-    ]
-    fetch_and_save(_feeds, AIContent)
-
-
-@shared_task
-def fetch_medical_news():
-    """Fetches medical news and healthcare content"""
-    _feeds = [
-        "https://www.sciencedaily.com/rss/health_medicine/diseases_and_conditions.xml",
-        "https://www.medicalnewstoday.com/rss",
-        "https://www.healthline.com/rss",
-        "https://www.medscape.com/rss/public/medscapewire",
-        "https://www.healio.com/rss/specialty",
-        "https://www.fiercepharma.com/rss/xml",
-        "https://www.statnews.com/feed/",
-    ]
-    fetch_and_save(_feeds, MedicalNewsContent)
-
-
-@shared_task
-def fetch_ai_medical_imaging():
-    """Fetches AI in medical imaging content"""
-    _feeds = [
-        "https://www.rsna.org/rss/press-releases",
-        "https://pubs.rsna.org/action/showFeed?type=etoc&feed=rss&jc=radiol",
+        # Folded in from the retired AI & Medical Imaging section
+        "https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml",
         "https://www.nature.com/npjdigitalmed.rss",
         "https://blogs.nvidia.com/blog/category/healthcare/feed/",
-        "https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml",
-        "https://www.medicaldevice-network.com/feed/",
     ]
-    fetch_and_save(_feeds, AIMedicalImagingContent)
+    fetch_and_save(_feeds, AIContent)
 
 
 @shared_task
