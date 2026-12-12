@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load static %}
+
+{% block title %}{{ title }} | superBlog{% endblock %}
 
 {% block content %}
 <section>
-    <header class="main">
+    <header class="page-heading">
         <h1>{{ title }}</h1>
     </header>
 

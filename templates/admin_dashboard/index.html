@@ -4,7 +4,7 @@
 
 {% block content %}
 <section>
-    <header class="main">
+    <header class="page-heading">
         <h1>Dashboard</h1>
     </header>
     <ul class="actions">
@@ -15,12 +15,12 @@
         {% endif %}
     </ul>
 
-    <h2>Feed Health</h2>
+    <h2 id="feed-health">Feed Health</h2>
     <p>{{ active_feeds }} enabled · {{ failed_feeds }} with errors · {{ total_rss_content }} articles</p>
     {% if last_success %}
     <p>Last successful refresh: <time datetime="{{ last_success|date:'c' }}">{{ last_success|date:'M j, Y, H:i T' }}</time></p>
     {% endif %}
-    <div class="table-wrapper">
+    <div class="table-wrapper" role="region" aria-labelledby="feed-health" tabindex="0">
         <table>
             <thead>
                 <tr>
@@ -56,7 +56,7 @@
         </table>
     </div>
 
-    <h2>Recent Blog Posts</h2>
+    <h2 class="listing-section">Recent Blog Posts</h2>
     <ul>
         {% for post in recent_blog_posts %}
         <li><a href="{{ post.get_absolute_url }}">{{ post.title }}</a>{% if not post.is_published %} (Draft){% endif %}</li>

@@ -1,71 +1,63 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}{{ post.title }} | superBlog{% endblock %}
 
 {% block content %}
-<section>
-    <header class="main">
+<article class="reading">
+    <header class="page-heading">
         <h1>{{ post.title }}</h1>
-        <p>By {{ post.author.username }} | {{ post.published_at|date:"F d, Y" }}</p>
+        <p class="meta">
+            <span>By {{ post.author.username }}</span>
+            {% if post.published_at %}
+            <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:'F j, Y' }}</time>
+            {% endif %}
+        </p>
     </header>
 
     {% if post.featured_image %}
-    <span class="image main"><img src="{{ post.featured_image.url }}" alt="{{ post.title }}"></span>
+    <img class="cover-image" src="{{ post.featured_image.url }}" alt="">
     {% endif %}
 
-    <!-- Post Content -->
     <div class="post-content">
         {{ post.cleaned_body|safe }}
     </div>
 
-    <!-- Code Snippets -->
     {% if code_snippets %}
-    <hr>
-    <h3>Code Examples</h3>
-    {% for snippet in code_snippets %}
-    <div class="box">
-        {% if snippet.title %}<h4>{{ snippet.title }}</h4>{% endif %}
+    <section class="post-section">
+        <h2>Code Examples</h2>
+        {% for snippet in code_snippets %}
+        {% if snippet.title %}<h3>{{ snippet.title }}</h3>{% endif %}
         {% if snippet.description %}<p>{{ snippet.description }}</p>{% endif %}
         <pre><code class="language-{{ snippet.language }}">{{ snippet.code }}</code></pre>
-    </div>
-    {% endfor %}
+        {% endfor %}
+    </section>
     {% endif %}
 
-    <!-- Image Galleries -->
-    {% if galleries %}
-    <hr>
     {% for gallery in galleries %}
-    <h3>{{ gallery.title }}</h3>
-    {% if gallery.description %}<p>{{ gallery.description }}</p>{% endif %}
-    <div class="box alt">
-        <div class="row gtr-uniform">
+    <section class="post-section">
+        <h2>{{ gallery.title }}</h2>
+        {% if gallery.description %}<p>{{ gallery.description }}</p>{% endif %}
+        <div class="gallery-grid">
             {% for image in gallery.images.all %}
-            <div class="col-4">
-                <span class="image fit">
-                    <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:image.caption }}">
-                </span>
-                {% if image.caption %}<p><small>{{ image.caption }}</small></p>{% endif %}
-            </div>
+            <figure>
+                <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:image.caption }}" loading="lazy">
+                {% if image.caption %}<figcaption>{{ image.caption }}</figcaption>{% endif %}
+            </figure>
             {% endfor %}
         </div>
-    </div>
+    </section>
     {% endfor %}
-    {% endif %}
 
-    <!-- Author Actions -->
     {% if can_edit_post %}
-    <hr>
-    <div class="actions">
+    <div class="actions post-section">
         <a href="{% url 'personal_blog:edit_post' post.slug %}" class="button">Edit Post</a>
         {% if not post.is_published %}
-        <form action="{% url 'personal_blog:publish_post' post.slug %}" method="post" style="display: inline;">
+        <form action="{% url 'personal_blog:publish_post' post.slug %}" method="post">
             {% csrf_token %}
-            <button type="submit" class="button primary">Publish</button>
+            <button type="submit" class="primary">Publish</button>
         </form>
         {% endif %}
     </div>
     {% endif %}
-
-</section>
+</article>
 {% endblock %}

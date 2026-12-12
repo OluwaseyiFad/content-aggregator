@@ -4,7 +4,7 @@
 
 {% block content %}
 <section>
-    <header class="main"><h1>{{ title }}</h1></header>
+    <header class="page-heading"><h1>{{ title }}</h1></header>
     <form method="post" class="editor-form">
         {% csrf_token %}
         {{ form.as_p }}

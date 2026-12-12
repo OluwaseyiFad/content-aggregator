@@ -1,18 +1,12 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}{{ topic_name }} | superBlog{% endblock %}
 
 {% block content %}
 <section>
-    <header class="feed-heading">
-        <div>
-            <h1>{{ topic_name }}</h1>
-            {% if is_latest %}<p>The latest stories from across the tech press.</p>{% endif %}
-        </div>
-        {% if is_latest %}
-        <img src="{% static 'images/technology.jpg' %}" alt="" width="1280" height="426">
-        {% endif %}
+    <header class="page-heading">
+        <h1>{{ topic_name }}</h1>
+        {% if is_latest %}<p>The latest stories from across the tech press.</p>{% endif %}
     </header>
 
     <nav class="topic-nav" aria-label="News topics">
@@ -21,11 +15,11 @@
         {% endfor %}
     </nav>
 
-    <div class="feed-grid">
+    <div class="card-grid">
         {% for content in contents %}
             {% include 'partials/_article_card.html' %}
         {% empty %}
-        <p class="feed-empty">No stories here yet. Check back after the next feed refresh.</p>
+        <p class="empty-state">No stories here yet. Check back after the next feed refresh.</p>
         {% endfor %}
     </div>
 

@@ -4,12 +4,12 @@
 
 {% block content %}
 <section>
-    <header class="main"><h1>My Boards</h1></header>
+    <header class="page-heading"><h1>My Boards</h1></header>
     <p><a href="{% url 'personal_blog:create_board' %}" class="button primary">Create New Board</a></p>
-    <div class="feed-grid">
+    <div class="card-grid">
         {% for board in boards %}
-        <article class="feed-card">
-            <p class="feed-meta">
+        <article class="card">
+            <p class="meta">
                 {% if board.is_public %}Public{% else %}Private{% endif %}
                 <time datetime="{{ board.updated_at|date:'c' }}">{{ board.updated_at|date:'M j, Y' }}</time>
             </p>

@@ -8,7 +8,7 @@ class PostBodyWidget(forms.Textarea):
     template_name = 'personal_blog/widgets/post_body.html'
 
     class Media:
-        js = ('assets/js/post-editor.js',)
+        js = ('js/post-editor.js',)
 
 
 class PostImageField(forms.ImageField):

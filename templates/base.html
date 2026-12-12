@@ -6,8 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}superBlog{% endblock %}</title>
     <link rel="icon" href="{% static 'images/favicon.ico' %}">
-    <link rel="stylesheet" href="{% static 'assets/css/main.css' %}">
-    <link rel="stylesheet" href="{% static 'assets/css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
     {% if not user.is_authenticated %}
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-534YG4G9QB"></script>
@@ -21,16 +20,10 @@
 </head>
 <body>
     <a href="#content" class="skip-link">Skip to content</a>
-    <div id="wrapper">
-        <div id="main">
-            <div class="inner">
-                {% include 'partials/_header.html' %}
-                <main id="content" tabindex="-1">
-                    {% block content %}{% endblock %}
-                </main>
-                {% include 'partials/_footer.html' %}
-            </div>
-        </div>
-    </div>
+    {% include 'partials/_header.html' %}
+    <main id="content" class="container" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+    {% include 'partials/_footer.html' %}
 </body>
 </html>

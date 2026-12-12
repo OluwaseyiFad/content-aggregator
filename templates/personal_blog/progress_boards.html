@@ -1,13 +1,12 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}Progress Boards | superBlog{% endblock %}
 
 {% block content %}
 <section>
-    <header class="main">
+    <header class="page-heading">
         <h1>Progress Boards</h1>
-        <p>Track what I'm working on</p>
+        <p>Track what I'm working on.</p>
     </header>
 
     {% if owner_access %}
@@ -17,18 +16,17 @@
     </ul>
     {% endif %}
 
-    <div class="posts">
+    <div class="card-grid">
         {% for board in boards %}
-        <article>
-            <h3><a href="{{ board.get_absolute_url }}">{{ board.title }}</a></h3>
-            <p>{{ board.description|truncatewords:30 }}</p>
-            <small>Last updated: {{ board.updated_at|date:"M d, Y" }}</small>
-            <ul class="actions">
-                <li><a href="{{ board.get_absolute_url }}" class="button">View Board</a></li>
-            </ul>
+        <article class="card">
+            <p class="meta">
+                Last updated <time datetime="{{ board.updated_at|date:'c' }}">{{ board.updated_at|date:'M j, Y' }}</time>
+            </p>
+            <h2><a href="{{ board.get_absolute_url }}">{{ board.title }}</a></h2>
+            {% if board.description %}<p>{{ board.description|truncatewords:30 }}</p>{% endif %}
         </article>
         {% empty %}
-        <p>No progress boards yet.</p>
+        <p class="empty-state">No progress boards yet.</p>
         {% endfor %}
     </div>
 

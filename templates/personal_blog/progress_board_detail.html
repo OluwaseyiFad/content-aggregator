@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}{{ board.title }} | superBlog{% endblock %}
 
 {% block content %}
 <section class="board">
-    <header class="main">
+    <header class="page-heading">
         <h1>{{ board.title }}</h1>
         {% if board.description %}<p>{{ board.description }}</p>{% endif %}
         {% if can_edit %}<p>{% if board.is_public %}Public board{% else %}Private board{% endif %}</p>{% endif %}
@@ -19,7 +18,7 @@
             <article class="kanban-card">
                 <h3>{{ card.title }}</h3>
                 {% if card.description %}<p>{{ card.description }}</p>{% endif %}
-                <p class="feed-meta">
+                <p class="meta">
                     {% if card.completed %}<span>Completed</span>{% endif %}
                     {% if card.due_date %}<time datetime="{{ card.due_date|date:'Y-m-d' }}">Due {{ card.due_date|date:'M j' }}</time>{% endif %}
                 </p>

@@ -1,61 +1,37 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}Personal Blog | superBlog{% endblock %}
 
 {% block content %}
 <section>
-    <header class="main">
+    <header class="page-heading">
         <h1>Personal Blog</h1>
-        <p>Updates, progress, and thoughts</p>
+        <p>Updates, progress, and thoughts.</p>
     </header>
 
-    <!-- Featured Posts -->
     {% if featured_posts %}
-    <h2>Featured</h2>
-    <div class="posts">
-        {% for post in featured_posts %}
-        <article>
-            {% if post.featured_image %}
-            <a href="{{ post.get_absolute_url }}" class="image">
-                <img src="{{ post.featured_image.url }}" alt="{{ post.title }}">
-            </a>
-            {% endif %}
-            <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-            <p>{{ post.summary|truncatewords:30 }}</p>
-            <p style="color: #777; margin: 0.5em 0 0.2em 0; font-size: 0.9em;">By {{ post.author.username }}</p>
-            <ul class="actions">
-                <li><a href="{{ post.get_absolute_url }}" class="button">Read More</a></li>
-            </ul>
-        </article>
-        {% endfor %}
-    </div>
-    <hr>
+    <section class="listing-section" aria-labelledby="featured-posts">
+        <h2 id="featured-posts">Featured</h2>
+        <div class="card-grid">
+            {% for post in featured_posts %}
+                {% include 'personal_blog/_post_card.html' with section='featured' %}
+            {% endfor %}
+        </div>
+    </section>
     {% endif %}
 
-    <!-- All Posts -->
-    <h2>Recent Posts</h2>
-    <div class="posts">
-        {% for post in posts %}
-        <article>
-            {% if post.featured_image %}
-            <a href="{{ post.get_absolute_url }}" class="image">
-                <img src="{{ post.featured_image.url }}" alt="{{ post.title }}">
-            </a>
-            {% endif %}
-            <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-            <p>{{ post.summary|truncatewords:30 }}</p>
-            <p style="color: #777; margin: 0.5em 0 0.2em 0; font-size: 0.9em;">By {{ post.author.username }}</p>
-            <small>{{ post.published_at|date:"M d, Y" }}</small>
-            <ul class="actions">
-                <li><a href="{{ post.get_absolute_url }}" class="button">Read More</a></li>
-            </ul>
-        </article>
-        {% empty %}
-        <p>No posts yet.</p>
-        {% endfor %}
-    </div>
-
-    {% include 'partials/_pagination.html' %}
+    {% if posts or not featured_posts %}
+    <section class="listing-section" aria-labelledby="recent-posts">
+        <h2 id="recent-posts">Recent Posts</h2>
+        <div class="card-grid">
+            {% for post in posts %}
+                {% include 'personal_blog/_post_card.html' with section='recent' %}
+            {% empty %}
+            <p class="empty-state">No posts yet.</p>
+            {% endfor %}
+        </div>
+        {% include 'partials/_pagination.html' %}
+    </section>
+    {% endif %}
 </section>
 {% endblock %}

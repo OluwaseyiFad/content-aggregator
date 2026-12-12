@@ -140,3 +140,21 @@ class OwnerViewTests(TestCase):
         self.client.post(login, payload)
         response = self.client.post(login, payload)
         self.assertEqual(response.status_code, 429)
+
+
+class BlogIndexTests(TestCase):
+    def test_featured_post_appears_once_alongside_recent_posts(self):
+        author = get_user_model().objects.create_user(username='author')
+        featured = BlogPost.objects.create(
+            author=author, title='Featured post', is_published=True, is_featured=True,
+        )
+        recent = BlogPost.objects.create(author=author, title='Recent post', is_published=True)
+
+        response = self.client.get(reverse('personal_blog:index'))
+
+        for post in (featured, recent):
+            self.assertContains(response, f'href="{post.get_absolute_url()}"', count=1)
+
+    def test_summary_keeps_spaces_between_html_blocks(self):
+        post = BlogPost(body='<p>A paragraph.</p><h2>A heading</h2><p>One <em>more</em> line.<br>Thanks.</p>')
+        self.assertEqual(post.summary, 'A paragraph. A heading One more line. Thanks.')

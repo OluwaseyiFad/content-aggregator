@@ -9,6 +9,7 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.http import JsonResponse
 from django.utils.decorators import method_decorator
+from django.utils.functional import cached_property
 from django.views.decorators.csrf import csrf_protect
 
 from content_aggregator.owner import OwnerRequiredMixin, can_manage_site
@@ -23,16 +24,22 @@ class BlogIndexView(ListView):
     context_object_name = 'posts'
     paginate_by = 10
 
-    def get_queryset(self):
+    @cached_property
+    def published_posts(self):
         return BlogPost.objects.filter(is_published=True).select_related('author').order_by(
-            '-published_at', '-created_at',
+            '-published_at', '-created_at', '-pk',
         )
+
+    @cached_property
+    def featured_posts(self) -> list[BlogPost]:
+        return list(self.published_posts.filter(is_featured=True)[:3])
+
+    def get_queryset(self):
+        return self.published_posts.exclude(pk__in=[post.pk for post in self.featured_posts])
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['featured_posts'] = BlogPost.objects.filter(
-            is_published=True, is_featured=True
-        ).select_related('author')[:3] if context['page_obj'].number == 1 else []
+        context['featured_posts'] = self.featured_posts if context['page_obj'].number == 1 else []
         return context
 
 

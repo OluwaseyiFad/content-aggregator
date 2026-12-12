@@ -1,0 +1,17 @@
+<article class="card">
+    <a class="post-link" href="{{ post.get_absolute_url }}" aria-labelledby="{{ section }}-post-{{ post.pk }}">
+        <div>
+            <p class="meta">
+                <span>By {{ post.author.username }}</span>
+                {% if post.published_at %}
+                <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:'M j, Y' }}</time>
+                {% endif %}
+            </p>
+            <h3 id="{{ section }}-post-{{ post.pk }}">{{ post.title }}</h3>
+        </div>
+        {% if post.featured_image %}
+        <img class="card-image" src="{{ post.featured_image.url }}" alt="" loading="lazy">
+        {% endif %}
+        {% if post.summary %}<p class="post-summary">{{ post.summary|truncatewords:30 }}</p>{% endif %}
+    </a>
+</article>

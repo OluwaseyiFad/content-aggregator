@@ -1,3 +1,4 @@
+import re
 from html import unescape
 
 from django.db import IntegrityError, models
@@ -8,6 +9,8 @@ from django.utils.html import strip_tags
 
 from .content import clean_post_html
 
+
+SUMMARY_BREAKS = re.compile(r'</(?:blockquote|div|h[1-6]|li|p|pre|td|th|tr)>|<br\b[^>]*>', re.IGNORECASE)
 
 class BlogPost(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='blog_posts')
@@ -49,7 +52,8 @@ class BlogPost(models.Model):
 
     @property
     def summary(self) -> str:
-        return unescape(strip_tags(self.excerpt or self.body))
+        text = SUMMARY_BREAKS.sub(' ', self.excerpt or self.body)
+        return ' '.join(unescape(strip_tags(text)).split())
 
     @property
     def cleaned_body(self) -> str:

@@ -1,24 +1,23 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}My Posts | superBlog{% endblock %}
 
 {% block content %}
 <section>
-    <header class="main">
+    <header class="page-heading">
         <h1>My Posts</h1>
     </header>
 
     <p><a href="{% url 'personal_blog:create_post' %}" class="button primary">Write New Post</a></p>
 
-    <div class="table-wrapper">
+    <div class="table-wrapper" role="region" aria-label="My posts" tabindex="0">
         <table>
             <thead>
                 <tr>
-                    <th>Title</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th>Actions</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Created</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -27,21 +26,23 @@
                     <td><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></td>
                     <td>
                         {% if post.is_published %}
-                        <span style="color: green;">Published</span>
+                        <span class="status published">Published</span>
                         {% else %}
-                        <span style="color: orange;">Draft</span>
+                        <span class="status">Draft</span>
                         {% endif %}
                     </td>
                     <td>{{ post.created_at|date:"M d, Y" }}</td>
                     <td>
-                        <a href="{% url 'personal_blog:edit_post' post.slug %}" class="button small">Edit</a>
-                        <a href="{% url 'personal_blog:delete_post' post.slug %}" class="button small" style="background-color: #c0392b;">Delete</a>
-                        {% if not post.is_published %}
-                        <form action="{% url 'personal_blog:publish_post' post.slug %}" method="post" style="display: inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="button small primary">Publish</button>
-                        </form>
-                        {% endif %}
+                        <div class="actions">
+                            <a href="{% url 'personal_blog:edit_post' post.slug %}" class="button small">Edit</a>
+                            <a href="{% url 'personal_blog:delete_post' post.slug %}" class="button small danger">Delete</a>
+                            {% if not post.is_published %}
+                            <form action="{% url 'personal_blog:publish_post' post.slug %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="button small primary">Publish</button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% empty %}

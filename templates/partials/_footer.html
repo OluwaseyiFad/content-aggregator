@@ -1,5 +1,9 @@
-<footer id="footer">
-    <p><a href="{% url 'blog:cookies-policy' %}">Cookies Policy</a></p>
-    <p><a href="https://www.freeprivacypolicy.com/live/493e8fa3-bf2e-42dc-b7b2-c49b44a49fe2" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
-    <p class="copyright">&copy; superBlog. All rights reserved.</p>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>&copy; superBlog</p>
+        <nav class="footer-links" aria-label="Policies">
+            <a href="https://www.freeprivacypolicy.com/live/493e8fa3-bf2e-42dc-b7b2-c49b44a49fe2">Privacy Policy</a>
+            <a href="{% url 'blog:cookies-policy' %}"{% if request.resolver_match.url_name == 'cookies-policy' %} aria-current="page"{% endif %}>Cookie Policy</a>
+        </nav>
+    </div>
 </footer>
