@@ -1,217 +1,88 @@
-import feedparser
-
+import logging
+from datetime import timedelta
 
 from celery import shared_task
+from django.utils import timezone
+
+from . import models
+from .feeds import refresh_feed
 
 
-
-from .models import *
-from .utils import save_new_contents
-
-
-
-# The `close_old_connections` decorator ensures that database connections, that have become
-# unusable or are obsolete, are closed before and after your job has run. You should use it
-# to wrap any jobs that you schedule that access the Django database in any way.
-
-
-def fetch_and_save(_feeds, content_model):
-     print("Saving contents....")
-     for feed_url in _feeds:
-        try:
-            _feed = feedparser.parse(feed_url)
-            save_new_contents(_feed, content_model)
-        except Exception as exc:  # one unreachable feed must not drop the whole group
-            print(f"Skipping {feed_url}: {exc}")
+logger = logging.getLogger(__name__)
+CONTENT_MODELS = {
+    'general': models.GeneralContent,
+    'ai': models.AIContent,
+    'crypto': models.CryptoContent,
+    'cybersecurity': models.CyberSecurityContent,
+    'software_dev': models.SoftwareDevelopmentContent,
+    'mobile_pc': models.MobilePcContent,
+    'python': models.PythonContent,
+    'ui_ux': models.UiUxContent,
+    'jobs': models.JobUpdatesContent,
+    'medical_news': models.MedicalNewsContent,
+    'ai_medical_imaging': models.AIMedicalImagingContent,
+}
 
 
-@shared_task
-def fetch_crypto_content():
-    """Fetches latest crypto contents"""
-    _feeds = [
-        "https://cointelegraph.com/rss",
-        "https://bitcoinmagazine.com/.rss/full/",
-        "https://cryptopotato.com/feed/",
-        "https://crypto.news/feed/",
-        "https://decrypt.co/feed",
-        "https://www.coindesk.com/arc/outboundfeeds/rss/",
-        "https://thedefiant.io/feed/",
-        "https://blockworks.co/feed/",
-    ]
-    fetch_and_save(_feeds, CryptoContent)
-
+def fetch_category(category: str) -> int:
+    """Refresh the enabled feeds in one category."""
+    content_model = CONTENT_MODELS[category]
+    feeds = models.RSSFeed.objects.filter(category=category, is_active=True)
+    return sum(refresh_feed(feed, content_model) for feed in feeds.iterator())
 
 
 @shared_task
-def fetch_tech_jobs():
-    """Fetch latest tech job updates"""
-    _feeds = [
-        "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss",
-        "https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss",
-        "https://weworkremotely.com/remote-jobs.rss",
-        "https://techcrunch.com/category/startups/feed/",
-        "https://news.crunchbase.com/feed/",
-        "https://stackoverflow.blog/feed/",
-        "https://www.jobbio.com/feed/",
-        "https://blog.hired.com/feed/",
-    ]
-    fetch_and_save(_feeds, JobUpdatesContent)
+def fetch_general_content() -> int:
+    return fetch_category('general')
 
 
 @shared_task
-def fetch_cyber_content():
-    """Fetches cyber security contents and news"""
-    _feeds = [
-        "https://feeds.feedburner.com/TheHackersNews",
-        "https://www.darkreading.com/rss_simple.asp",
-        "https://krebsonsecurity.com/feed/",
-        "https://www.cyberscoop.com/feed/",
-        "https://www.helpnetsecurity.com/feed/",
-        "https://securityaffairs.co/feed",
-        "https://securelist.com/feed/",
-        "https://securityintelligence.com/feed/",
-        "https://www.bleepingcomputer.com/feed/",
-        "https://portswigger.net/daily-swig/rss",
-        "https://www.recordedfuture.com/feed",
-    ]
-    fetch_and_save(_feeds, CyberSecurityContent)
+def fetch_ai_content() -> int:
+    return fetch_category('ai')
 
 
 @shared_task
-def fetch_python_content():
-    """Fetches pythonic contents"""
-    _feeds = [
-        "https://realpython.com/atom.xml?format=xml",
-        "https://planetpython.org/rss20.xml",
-        "https://blog.python.org/feeds/posts/default",
-        "https://talkpython.fm/episodes/rss",
-        "https://blog.jetbrains.com/pycharm/feed/",
-        "https://devblogs.microsoft.com/python/feed/",
-        "https://www.fullstackpython.com/feeds/all.atom.xml",
-        "https://pythonbytes.fm/episodes/rss",
-        "https://blog.miguelgrinberg.com/feed",
-    ]
-    fetch_and_save(_feeds, PythonContent)
+def fetch_crypto_content() -> int:
+    return fetch_category('crypto')
 
 
 @shared_task
-def fetch_sd_content():
-    """Fetches software development contents"""
-    _feeds = [
-        "https://news.ycombinator.com/rss",
-        "https://feed.infoq.com/",
-        "https://martinfowler.com/feed.atom",
-        "https://sdtimes.com/feed/",
-        "https://www.developer-tech.com/feed",
-        "https://blog.codinghorror.com/rss/",
-        "https://www.joelonsoftware.com/feed/",
-        "https://dev.to/feed",
-        "https://github.blog/feed/",
-        "https://engineering.fb.com/feed/",
-        "https://netflixtechblog.com/feed",
-    ]
-    fetch_and_save(_feeds, SoftwareDevelopmentContent)
+def fetch_cyber_content() -> int:
+    return fetch_category('cybersecurity')
 
 
 @shared_task
-def fetch_ui_ux_content():
-    """Fetches UI contents"""
-    _feeds = [
-        "https://uxdesign.cc/feed",
-        "https://uxplanet.org/feed",
-        "https://www.smashingmagazine.com/feed/",
-        "https://www.nngroup.com/feed/rss/",
-        "https://usabilitygeek.com/feed/",
-        "https://uxmastery.com/feed/",
-        "https://www.invisionapp.com/inside-design/feed",
-        "https://www.figma.com/blog/rss.xml",
-        "https://alistapart.com/main/feed/",
-        "https://css-tricks.com/feed/",
-    ]
-    fetch_and_save(_feeds, UiUxContent)
+def fetch_sd_content() -> int:
+    return fetch_category('software_dev')
 
 
 @shared_task
-def fetch_mobile_pc_content():
-    """Fetches news relating to mobile and pc devices & development"""
-    _feeds = [
-        "https://www.androidcentral.com/feed",
-        "https://9to5mac.com/feed/",
-        "https://9to5google.com/feed/",
-        "https://www.androidpolice.com/feed/",
-        "https://www.xda-developers.com/feed/",
-        "https://www.macrumors.com/macrumors.xml",
-        "https://www.theverge.com/mobile/rss/index.xml",
-        "https://www.pcworld.com/feed",
-        "https://www.tomshardware.com/feeds/all",
-    ]
-    fetch_and_save(_feeds, MobilePcContent)
+def fetch_mobile_pc_content() -> int:
+    return fetch_category('mobile_pc')
 
 
 @shared_task
-def fetch_general_content():
-    """Fetches general tech contents"""
-    _feeds = [
-        "https://techcrunch.com/feed/",
-        "https://arstechnica.com/feed/",
-        "https://www.wired.com/feed/rss/",
-        "https://www.theverge.com/rss/index.xml",
-        "https://thenextweb.com/feed/",
-        "https://www.engadget.com/rss.xml",
-        "https://gizmodo.com/rss",
-        "https://www.techmeme.com/feed.xml",
-        "https://mashable.com/feeds/rss/all",
-    ]
-    fetch_and_save(_feeds, GeneralContent)
+def fetch_python_content() -> int:
+    return fetch_category('python')
 
 
 @shared_task
-def fetch_ai_content():
-    """Fetches AI and machine learning content"""
-    _feeds = [
-        "https://www.zdnet.com/topic/artificial-intelligence/rss.xml",
-        "https://www.technologyreview.com/feed/",
-        "https://syncedreview.com/category/ai/feed/",
-        "https://www.kdnuggets.com/feed/rss2",
-        "https://www.aitrends.com/feed/",
-        "https://www.analyticsinsight.net/category/artificial-intelligence/feed/",
-        "https://machinelearningmastery.com/feed/",
-        "https://openai.com/blog/rss/",
-        "https://blogs.nvidia.com/feed/",
-        "https://ai.googleblog.com/feeds/posts/default",
-        "https://aws.amazon.com/blogs/machine-learning/feed/",
-        "https://www.marktechpost.com/feed/",
-        "https://towardsdatascience.com/feed/",
-        # Folded in from the retired AI & Medical Imaging section
-        "https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml",
-        "https://www.nature.com/npjdigitalmed.rss",
-        "https://blogs.nvidia.com/blog/category/healthcare/feed/",
-    ]
-    fetch_and_save(_feeds, AIContent)
+def fetch_ui_ux_content() -> int:
+    return fetch_category('ui_ux')
 
 
 @shared_task
-def cleanup_old_content():
-    """Delete RSS content older than 30 days"""
-    from django.utils import timezone
-    from datetime import timedelta
+def fetch_tech_jobs() -> int:
+    return fetch_category('jobs')
 
-    cutoff_date = timezone.now() - timedelta(days=30)
 
-    content_models = [
-        GeneralContent, AIContent, CryptoContent, CyberSecurityContent,
-        PythonContent, SoftwareDevelopmentContent, UiUxContent, MobilePcContent,
-        JobUpdatesContent, MedicalNewsContent, AIMedicalImagingContent
-    ]
-
+@shared_task
+def cleanup_old_content() -> int:
+    """Delete RSS content older than 30 days."""
+    cutoff = timezone.now() - timedelta(days=30)
     total_deleted = 0
-    for model in content_models:
-        deleted = model.objects.filter(pub_date__lt=cutoff_date).delete()
-        total_deleted += deleted[0]
-        print(f"Deleted {deleted[0]} old items from {model.__name__}")
-
-    print(f"Total cleanup: {total_deleted} items deleted")
+    for model in CONTENT_MODELS.values():
+        deleted, _ = model.objects.filter(pub_date__lt=cutoff).delete()
+        total_deleted += deleted
+    logger.info('Deleted %s old RSS articles', total_deleted)
     return total_deleted
-
-
-

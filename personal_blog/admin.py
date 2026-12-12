@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from .forms import GalleryImageForm, PostContentForm
+
 from .models import (
     BlogPost, ImageGallery, GalleryImage, ProgressBoard,
     ProgressColumn, ProgressCard, CodeSnippet, BlogComment
@@ -7,6 +9,7 @@ from .models import (
 
 
 class GalleryImageInline(admin.TabularInline):
+    form = GalleryImageForm
     model = GalleryImage
     extra = 1
 
@@ -33,6 +36,7 @@ class ProgressCardInline(admin.TabularInline):
 
 @admin.register(BlogPost)
 class BlogPostAdmin(admin.ModelAdmin):
+    form = PostContentForm
     list_display = ('title', 'author', 'is_published', 'is_featured', 'published_at', 'created_at')
     list_filter = ('is_published', 'is_featured', 'created_at')
     search_fields = ('title', 'body', 'author__username')

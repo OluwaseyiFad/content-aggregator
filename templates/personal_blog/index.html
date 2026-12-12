@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Personal Blog | superBlog{% endblock %}
+
 {% block content %}
 <section>
     <header class="main">
@@ -20,7 +22,7 @@
             </a>
             {% endif %}
             <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-            <p>{{ post.excerpt|default:post.body|striptags|truncatewords:30|safe }}</p>
+            <p>{{ post.summary|truncatewords:30 }}</p>
             <p style="color: #777; margin: 0.5em 0 0.2em 0; font-size: 0.9em;">By {{ post.author.username }}</p>
             <ul class="actions">
                 <li><a href="{{ post.get_absolute_url }}" class="button">Read More</a></li>
@@ -42,7 +44,7 @@
             </a>
             {% endif %}
             <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-            <p>{{ post.excerpt|default:post.body|striptags|truncatewords:30|safe }}</p>
+            <p>{{ post.summary|truncatewords:30 }}</p>
             <p style="color: #777; margin: 0.5em 0 0.2em 0; font-size: 0.9em;">By {{ post.author.username }}</p>
             <small>{{ post.published_at|date:"M d, Y" }}</small>
             <ul class="actions">
@@ -54,17 +56,6 @@
         {% endfor %}
     </div>
 
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %}
-    <div class="pagination">
-        {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}" class="button small">&laquo; Previous</a>
-        {% endif %}
-        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}" class="button small">Next &raquo;</a>
-        {% endif %}
-    </div>
-    {% endif %}
+    {% include 'partials/_pagination.html' %}
 </section>
 {% endblock %}

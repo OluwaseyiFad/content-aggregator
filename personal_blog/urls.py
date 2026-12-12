@@ -15,6 +15,7 @@ from .views import (
     AddCardView,
     MoveCardView,
     ToggleCardView,
+    UploadPostImageView,
 )
 
 app_name = 'personal_blog'
@@ -22,6 +23,7 @@ app_name = 'personal_blog'
 urlpatterns = [
     # Blog posts
     path('', BlogIndexView.as_view(), name='index'),
+    path('images/upload/', UploadPostImageView.as_view(), name='upload_image'),
     path('write/', CreatePostView.as_view(), name='create_post'),
     path('my-posts/', MyPostsView.as_view(), name='my_posts'),
     path('post/<slug:slug>/', PostDetailView.as_view(), name='post_detail'),

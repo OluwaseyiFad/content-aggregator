@@ -1,7 +1,12 @@
+from html import unescape
+
 from django.db import IntegrityError, models
 from django.contrib.auth.models import User
 from django.utils.text import slugify
 from django.urls import reverse
+from django.utils.html import strip_tags
+
+from .content import clean_post_html
 
 
 class BlogPost(models.Model):
@@ -26,6 +31,7 @@ class BlogPost(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        self.body = clean_post_html(self.body)
         if not self.slug:
             base_slug = slugify(self.title)
             self.slug = base_slug
@@ -40,6 +46,14 @@ class BlogPost(models.Model):
                     if counter > 100:
                         raise
         super().save(*args, **kwargs)
+
+    @property
+    def summary(self) -> str:
+        return unescape(strip_tags(self.excerpt or self.body))
+
+    @property
+    def cleaned_body(self) -> str:
+        return clean_post_html(self.body)
 
     def get_absolute_url(self):
         return reverse('personal_blog:post_detail', kwargs={'slug': self.slug})
@@ -82,7 +96,7 @@ class ProgressBoard(models.Model):
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='progress_boards')
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    is_public = models.BooleanField(default=True)
+    is_public = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

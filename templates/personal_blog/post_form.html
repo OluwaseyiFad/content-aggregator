@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% load static %}
-{% load crispy_forms_tags %}
 
 {% block content %}
 <section>
@@ -9,9 +8,9 @@
     </header>
 
     {{ form.media }}
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" class="editor-form">
         {% csrf_token %}
-        {{ form|crispy }}
+        {{ form.as_div }}
         <div class="actions">
             <button type="submit" class="button primary">Save Post</button>
             <a href="{% url 'personal_blog:my_posts' %}" class="button">Cancel</a>

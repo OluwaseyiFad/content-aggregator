@@ -1,4 +1,3 @@
-from django.core import mail
 from django.test import TestCase, Client
 from django.urls import reverse
 
@@ -64,3 +63,31 @@ class RemovedSectionsTestCase(TestCase):
         response = self.client.get(reverse("personal_blog:create_post"))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith("/admin/login/"))
+
+
+class NewsPaginationTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from django.utils import timezone
+        from blog.models import GeneralContent
+
+        GeneralContent.objects.bulk_create([
+            GeneralContent(
+                title=f'Story {index}', content_name='Example News', guid=f'story-{index}',
+                link=f'https://example.com/news/{index}', pub_date=timezone.now(),
+            )
+            for index in range(21)
+        ])
+
+    def test_home_page_links_to_older_stories_without_images(self):
+        first = self.client.get('/')
+        self.assertContains(first, 'href="?page=2"')
+        self.assertEqual(len(first.context['contents']), 20)
+
+        second = self.client.get('/?page=2')
+        self.assertContains(second, 'Story 0')
+        self.assertContains(second, 'Example News')
+        self.assertEqual(len(second.context['contents']), 1)
+
+    def test_empty_topic_has_an_empty_state(self):
+        self.assertContains(self.client.get('/ai/'), 'No stories here yet.')

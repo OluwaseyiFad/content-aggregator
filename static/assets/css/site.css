@@ -1,0 +1,256 @@
+/* Shared navigation */
+.skip-link {
+    position: absolute;
+    top: -5em;
+    left: 1em;
+    z-index: 5;
+    padding: 0.5em 1em;
+    background: #fff;
+}
+
+.skip-link:focus {
+    top: 1em;
+}
+
+#header.site-header {
+    align-items: center;
+    gap: 1em 2em;
+    justify-content: space-between;
+    padding-top: 2em;
+}
+
+#header .logo {
+    flex: none;
+    font-size: 1.5em;
+}
+
+.site-nav,
+.topic-nav,
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75em 1.25em;
+}
+
+.site-nav a {
+    color: #3d4449;
+    border-bottom: 0;
+}
+
+.site-nav a[aria-current] {
+    color: #165786;
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+}
+
+.owner-menu {
+    position: relative;
+}
+
+.owner-menu summary {
+    cursor: pointer;
+    color: #3d4449;
+}
+
+.owner-menu > div {
+    position: absolute;
+    right: 0;
+    z-index: 2;
+    display: grid;
+    gap: 0.85em;
+    min-width: 12em;
+    padding: 1em;
+    border: 1px solid #d2d7d9;
+    background: #fff;
+    border-radius: 0.35em;
+}
+
+.owner-menu form {
+    margin: 0;
+}
+
+#content > section {
+    padding: clamp(2em, 5vw, 4em) 0;
+}
+
+#footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 1.5em;
+    border-top: solid 1px #d2d7d9;
+    padding: 1.5em 0;
+}
+
+#footer p {
+    margin: 0;
+}
+
+/* News lists */
+.feed-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em 2em;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5em;
+}
+
+.feed-heading h1,
+.feed-heading p {
+    margin-bottom: 0;
+}
+
+.feed-heading img {
+    object-fit: cover;
+    width: min(100%, 25em);
+    height: 6.5em;
+    border-radius: 0.4em;
+}
+
+.topic-nav {
+    margin-bottom: 2em;
+    gap: 0.55em;
+}
+
+.topic-nav a {
+    color: #3d4449;
+    border: 1px solid #d2d7d9;
+    border-radius: 0.35em;
+    padding: 0.35em 0.8em;
+}
+
+.topic-nav a[aria-current] {
+    color: #165786;
+    border-color: #6ca8d2;
+    background: #eff7fc;
+}
+
+.feed-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23em), 1fr));
+    gap: 1em;
+}
+
+.feed-card {
+    padding: 1.3em 1.5em;
+    border: 1px solid #d2d7d9;
+    border-radius: 0.4em;
+    overflow-wrap: anywhere;
+}
+
+.feed-card h2 {
+    font-size: 1.2em;
+    line-height: 1.45;
+    margin: 0.55em 0;
+}
+
+.feed-card h2 a {
+    border-bottom: 0;
+}
+
+.feed-card p:last-child,
+.kanban-card p:last-child {
+    margin-bottom: 0;
+}
+
+.feed-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 0.8em;
+    margin: 0;
+    font-size: 0.9em;
+    color: #566068;
+}
+
+.feed-meta span {
+    font-weight: 600;
+}
+
+.pagination {
+    margin-top: 2em;
+}
+
+/* Boards and editing */
+.kanban-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22em), 1fr));
+    align-items: start;
+    gap: 1em;
+    margin-bottom: 2em;
+}
+
+.kanban-column {
+    padding: 1em;
+    background: #f5f6f7;
+    border-radius: 0.4em;
+    overflow-wrap: anywhere;
+}
+
+.kanban-column h2,
+.kanban-card h3 {
+    margin: 0 0 0.6em;
+}
+
+.kanban-card {
+    background: #fff;
+    border: 1px solid #d2d7d9;
+    border-radius: 0.35em;
+    padding: 0.9em;
+    margin-bottom: 0.7em;
+}
+
+.card-action {
+    margin: 0.7em 0 0;
+}
+
+.card-action button {
+    margin-top: 0.45em;
+}
+
+.editor-form,
+.post-editor {
+    max-width: 58em;
+}
+
+.editor-form > div {
+    margin-bottom: 1.5em;
+}
+
+.editor-format {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    margin-bottom: 0.5em;
+}
+
+.post-editor textarea {
+    min-height: 15em;
+    margin-bottom: 0.75em;
+    font-family: monospace;
+}
+
+.post-editor [type='file'] {
+    max-width: 100%;
+}
+
+.post-editor .upload-status {
+    margin-top: 0.75em;
+}
+
+@media screen and (max-width: 736px) {
+    #header.site-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.5em;
+    }
+
+    .site-nav {
+        gap: 0.45em 1em;
+    }
+
+    .owner-menu > div {
+        left: 0;
+        right: auto;
+    }
+}

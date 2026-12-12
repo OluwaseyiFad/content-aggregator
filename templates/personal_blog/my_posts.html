@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}My Posts | superBlog{% endblock %}
+
 {% block content %}
 <section>
     <header class="main">
@@ -50,5 +52,6 @@
             </tbody>
         </table>
     </div>
+    {% include 'partials/_pagination.html' %}
 </section>
 {% endblock %}

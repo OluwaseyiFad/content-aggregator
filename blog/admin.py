@@ -1,8 +1,9 @@
 from django.contrib import admin
-from django.utils import timezone
+
+from .forms import RSSFeedForm
 
 from .models import (
-    GeneralContent, PythonContent, CyberSecurityContent,
+    AIContent, GeneralContent, PythonContent, CyberSecurityContent,
     SoftwareDevelopmentContent, UiUxContent, MobilePcContent,
     JobUpdatesContent, CryptoContent, RSSFeed, UserBookmark
 )
@@ -19,6 +20,11 @@ class BaseContentAdmin(admin.ModelAdmin):
         return bool(obj.image)
     has_image.boolean = True
     has_image.short_description = 'Image'
+
+
+@admin.register(AIContent)
+class AIContentAdmin(BaseContentAdmin):
+    pass
 
 
 @admin.register(GeneralContent)
@@ -63,10 +69,11 @@ class CryptoContentAdmin(BaseContentAdmin):
 
 @admin.register(RSSFeed)
 class RSSFeedAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'is_active', 'last_fetched', 'has_error')
+    form = RSSFeedForm
+    list_display = ('name', 'category', 'is_active', 'last_fetched', 'last_attempted', 'has_error')
     list_filter = ('category', 'is_active')
     search_fields = ('name', 'url')
-    readonly_fields = ('last_fetched', 'fetch_error', 'created_at')
+    readonly_fields = ('last_fetched', 'last_attempted', 'fetch_error', 'created_at')
     actions = ['activate_feeds', 'deactivate_feeds', 'clear_errors']
 
     def has_error(self, obj):

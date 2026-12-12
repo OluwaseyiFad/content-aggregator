@@ -1,47 +1,24 @@
-{% load static %}
-
-<!-- Menu -->
-<nav id="menu">
-    <header class="major">
-        <h2>Menu</h2>
-    </header>
-    <ul>
-        <li><a href="{% url 'blog:homepage' %}">Home</a></li>
-
-        <!-- Tech News (RSS Feeds) -->
-        <li>
-            <span class="opener">Tech News</span>
-            <ul>
-                <li><a href="{% url 'blog:ai-page' %}">Artificial Intelligence</a></li>
-                <li><a href="{% url 'blog:cyber-security-page' %}">CyberSecurity</a></li>
-                <li><a href="{% url 'blog:software-development-page' %}">Software Development</a></li>
-                <li><a href="{% url 'blog:ui-ux-page' %}">UI & UX</a></li>
-                <li><a href="{% url 'blog:mobile-pc-page' %}">Mobile & PC</a></li>
-                <li><a href="{% url 'blog:crypto-page' %}">Crypto</a></li>
-                <li><a href="{% url 'blog:job-updates-page' %}">Job Updates</a></li>
-            </ul>
-        </li>
-
-        <!-- Personal Blog -->
-        <li>
-            <span class="opener">Personal Blog</span>
-            <ul>
-                <li><a href="{% url 'personal_blog:index' %}">All Posts</a></li>
-                <li><a href="{% url 'personal_blog:progress_boards' %}">Progress Boards</a></li>
-            </ul>
-        </li>
-
-        {% if user.is_staff %}
-        <!-- Owner tools: only visible after signing in at /admin/ -->
-        <li>
-            <span class="opener">Owner</span>
-            <ul>
-                <li><a href="{% url 'personal_blog:create_post' %}">Write Blog Post</a></li>
-                <li><a href="{% url 'personal_blog:my_posts' %}">My Blog Posts</a></li>
-                <li><a href="{% url 'blog:admin-dashboard' %}">Dashboard</a></li>
-                <li><a href="{% url 'admin:index' %}">Django Admin</a></li>
-            </ul>
-        </li>
+<header id="header" class="site-header">
+    <a href="{% url 'blog:homepage' %}" class="logo"><strong>superBlog</strong></a>
+    <nav class="site-nav" aria-label="Main navigation">
+        <a href="{% url 'blog:homepage' %}" {% if topics %}aria-current="true"{% endif %}>Tech News</a>
+        <a href="{% url 'personal_blog:index' %}" {% if request.resolver_match.namespace == 'personal_blog' and request.resolver_match.url_name == 'index' or request.resolver_match.url_name == 'post_detail' %}aria-current="true"{% endif %}>Personal Blog</a>
+        <a href="{% url 'personal_blog:progress_boards' %}" {% if request.resolver_match.url_name == 'progress_boards' or request.resolver_match.url_name == 'board_detail' %}aria-current="true"{% endif %}>Progress Boards</a>
+        {% if owner_access %}
+        <details class="owner-menu">
+            <summary>Owner</summary>
+            <div>
+                <a href="{% url 'blog:admin-dashboard' %}">Dashboard</a>
+                <a href="{% url 'personal_blog:create_post' %}">Write Blog Post</a>
+                <a href="{% url 'personal_blog:my_posts' %}">My Posts</a>
+                <a href="{% url 'personal_blog:my_boards' %}">My Boards</a>
+                <a href="{% url 'admin:index' %}">Django Admin</a>
+                <form action="{% url 'admin:logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="small">Log out</button>
+                </form>
+            </div>
+        </details>
         {% endif %}
-    </ul>
-</nav>
+    </nav>
+</header>

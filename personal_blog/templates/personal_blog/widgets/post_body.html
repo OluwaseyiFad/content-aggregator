@@ -1,0 +1,14 @@
+<div class="post-editor" data-upload-url="{% url 'personal_blog:upload_image' %}">
+    <div class="editor-format" aria-label="Format selected text">
+        <button type="button" class="small" data-tag="strong">Bold</button>
+        <button type="button" class="small" data-tag="em">Italic</button>
+        <button type="button" class="small" data-tag="h2">Heading</button>
+        <button type="button" class="small" data-tag="p">Paragraph</button>
+    </div>
+    {% include 'django/forms/widgets/textarea.html' %}
+    <p class="help">Use HTML for formatting. For example, use &lt;h2&gt; for a heading or &lt;pre&gt;&lt;code&gt; for a code block.</p>
+    <label for="{{ widget.attrs.id }}_image">Insert image</label>
+    <input type="file" id="{{ widget.attrs.id }}_image" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+    <button type="button" class="upload-image">Upload</button>
+    <p class="upload-status" role="status"></p>
+</div>

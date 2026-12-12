@@ -1,51 +1,52 @@
 from django import forms
-from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Div, Submit
-from ckeditor_uploader.widgets import CKEditorUploadingWidget
-from bleach import clean
-from django.utils.safestring import mark_safe
 
-from .models import BlogPost, ImageGallery, GalleryImage, ProgressBoard, ProgressColumn, ProgressCard, BlogComment
-
-ALLOWED_TAGS = ['p', 'i', 'strong', 'em', 'a', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'code', 'pre', 'img']
-ALLOWED_ATTRS = {'a': ['href', 'title'], 'img': ['src', 'alt', 'width', 'height', 'style'], 'code': ['class'], 'pre': ['class']}
+from .content import clean_image, clean_post_html
+from .models import BlogComment, BlogPost, GalleryImage, ProgressBoard, ProgressCard, ProgressColumn
 
 
-class BlogPostForm(forms.ModelForm):
-    """Form for creating/editing blog posts"""
+class PostBodyWidget(forms.Textarea):
+    template_name = 'personal_blog/widgets/post_body.html'
 
-    body = forms.CharField(widget=CKEditorUploadingWidget())
+    class Media:
+        js = ('assets/js/post-editor.js',)
 
+
+class PostImageField(forms.ImageField):
+    def to_python(self, data):
+        if data in self.empty_values:
+            return None
+        upload = forms.FileField.to_python(self, data)
+        return clean_image(upload)
+
+
+class PostContentForm(forms.ModelForm):
+    """Use the same editor and image handling in the blog and Django admin."""
     class Meta:
         model = BlogPost
-        fields = ['title', 'excerpt', 'body', 'featured_image']
-        widgets = {
-            'excerpt': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
-        }
+        fields = '__all__'
+        widgets = {'body': PostBodyWidget, 'excerpt': forms.Textarea(attrs={'rows': 3})}
+        field_classes = {'featured_image': PostImageField}
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.helper = FormHelper()
-        self.helper.form_method = 'post'
-        self.helper.form_enctype = 'multipart/form-data'
-        self.helper.layout = Layout(
-            'title',
-            'excerpt',
-            'body',
-            'featured_image',
-            Submit('submit', 'Save Post', css_class='btn btn-primary mt-4')
-        )
-
-    def clean_title(self):
-        title = self.cleaned_data.get('title')
+    def clean_title(self) -> str:
+        title = self.cleaned_data['title']
         if len(title) < 5:
             raise forms.ValidationError('Title must be at least 5 characters long.')
-        return clean(title, tags=[], strip=True)
+        return title
 
-    def clean_body(self):
-        body = self.cleaned_data.get('body')
-        sanitized = clean(body, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
-        return mark_safe(sanitized)
+    def clean_body(self) -> str:
+        body = clean_post_html(self.cleaned_data['body'])
+        if not body.strip():
+            raise forms.ValidationError('Write some content before saving.')
+        return body
+
+
+class BlogPostForm(PostContentForm):
+    class Meta(PostContentForm.Meta):
+        fields = ['title', 'excerpt', 'body', 'featured_image']
+
+
+class PostImageUploadForm(forms.Form):
+    image = PostImageField()
 
 
 class ProgressBoardForm(forms.ModelForm):
@@ -54,10 +55,8 @@ class ProgressBoardForm(forms.ModelForm):
     class Meta:
         model = ProgressBoard
         fields = ['title', 'description', 'is_public']
-        widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-control'}),
-            'description': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
-        }
+        labels = {'is_public': 'Show this board on the site'}
+        widgets = {'description': forms.Textarea(attrs={'rows': 3})}
 
 
 class ProgressColumnForm(forms.ModelForm):
@@ -91,6 +90,7 @@ class GalleryImageForm(forms.ModelForm):
     class Meta:
         model = GalleryImage
         fields = ['image', 'caption', 'alt_text']
+        field_classes = {'image': PostImageField}
         widgets = {
             'caption': forms.TextInput(attrs={'class': 'form-control'}),
             'alt_text': forms.TextInput(attrs={'class': 'form-control'}),
@@ -111,8 +111,5 @@ class BlogCommentForm(forms.ModelForm):
             })
         }
 
-    def clean_body(self):
-        body = self.cleaned_data.get('body')
-        if '<script>' in body.lower():
-            raise forms.ValidationError("Comment cannot contain script tags.")
-        return clean(body, tags=ALLOWED_TAGS, strip=True)
+    def clean_body(self) -> str:
+        return clean_post_html(self.cleaned_data['body'])

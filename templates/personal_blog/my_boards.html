@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}My Boards | superBlog{% endblock %}
+
+{% block content %}
+<section>
+    <header class="main"><h1>My Boards</h1></header>
+    <p><a href="{% url 'personal_blog:create_board' %}" class="button primary">Create New Board</a></p>
+    <div class="feed-grid">
+        {% for board in boards %}
+        <article class="feed-card">
+            <p class="feed-meta">
+                {% if board.is_public %}Public{% else %}Private{% endif %}
+                <time datetime="{{ board.updated_at|date:'c' }}">{{ board.updated_at|date:'M j, Y' }}</time>
+            </p>
+            <h2><a href="{{ board.get_absolute_url }}">{{ board.title }}</a></h2>
+            {% if board.description %}<p>{{ board.description|truncatewords:30 }}</p>{% endif %}
+        </article>
+        {% empty %}
+        <p>You haven’t created a board yet.</p>
+        {% endfor %}
+    </div>
+    {% include 'partials/_pagination.html' %}
+</section>
+{% endblock %}

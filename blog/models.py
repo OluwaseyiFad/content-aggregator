@@ -1,9 +1,11 @@
 from django.contrib.auth.models import User
 from django.db import models
 
+from .utils import web_url
+
 
 class RSSFeed(models.Model):
-    """Dynamic RSS feed management - replaces hardcoded feeds in tasks.py"""
+    """An RSS or Atom source managed in the admin."""
 
     CATEGORY_CHOICES = [
         ('general', 'General Tech'),
@@ -23,6 +25,7 @@ class RSSFeed(models.Model):
     url = models.URLField(max_length=2000, unique=True)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES)
     is_active = models.BooleanField(default=True)
+    last_attempted = models.DateTimeField(null=True, blank=True)
     last_fetched = models.DateTimeField(null=True, blank=True)
     fetch_error = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -73,6 +76,10 @@ class BaseModel(models.Model):
     class Meta:
         abstract = True
         ordering = ['-pub_date']
+
+    @property
+    def article_url(self) -> str:
+        return web_url(self.link)
 
     def __str__(self) -> str:
         return f"{self.content_name}: {self.title}"

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Progress Boards | superBlog{% endblock %}
+
 {% block content %}
 <section>
     <header class="main">
@@ -8,8 +10,11 @@
         <p>Track what I'm working on</p>
     </header>
 
-    {% if user.is_staff %}
-    <p><a href="{% url 'personal_blog:create_board' %}" class="button primary">Create New Board</a></p>
+    {% if owner_access %}
+    <ul class="actions">
+        <li><a href="{% url 'personal_blog:create_board' %}" class="button primary">Create New Board</a></li>
+        <li><a href="{% url 'personal_blog:my_boards' %}" class="button">My Boards</a></li>
+    </ul>
     {% endif %}
 
     <div class="posts">
@@ -27,17 +32,6 @@
         {% endfor %}
     </div>
 
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %}
-    <div class="pagination">
-        {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}" class="button small">&laquo; Previous</a>
-        {% endif %}
-        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}" class="button small">Next &raquo;</a>
-        {% endif %}
-    </div>
-    {% endif %}
+    {% include 'partials/_pagination.html' %}
 </section>
 {% endblock %}

@@ -1,136 +1,118 @@
-import logging
+from django.urls import reverse
+from django.views.generic import ListView, TemplateView
 
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.contrib.auth.models import User
-from django.urls import reverse_lazy
-from django.views.generic import ListView, CreateView, TemplateView
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_protect
-from django.utils import timezone
-from datetime import timedelta
-
-from .models import *
-
-logger = logging.getLogger(__name__)
+from content_aggregator.owner import OwnerRequiredMixin
+from personal_blog.models import BlogPost
+from . import models
+from .tasks import CONTENT_MODELS
 
 
-@method_decorator(csrf_protect, name='dispatch')
+TOPICS = (
+    ('homepage', 'Latest'),
+    ('ai-page', 'Artificial Intelligence'),
+    ('cyber-security-page', 'Cyber Security'),
+    ('software-development-page', 'Software Development'),
+    ('python-page', 'Python'),
+    ('ui-ux-page', 'UI & UX'),
+    ('mobile-pc-page', 'Mobile & PC'),
+    ('crypto-page', 'Crypto'),
+    ('job-updates-page', 'Job Updates'),
+)
+
+
 class HomePageView(ListView):
-    template_name = "index.html"
-    model = GeneralContent
+    template_name = 'index.html'
+    model = models.GeneralContent
     paginate_by = 20
     context_object_name = 'contents'
+    topic_name = 'Tech News'
+    topic_slug = 'homepage'
 
     def get_queryset(self):
-        return self.model.objects.exclude(image=None).order_by("-pub_date")
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class JobUpdatesPageView(HomePageView):
-    template_name = "jobupdatespage.html"
-    model = JobUpdatesContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class PythonPageView(HomePageView):
-    template_name = "pythonpage.html"
-    model = PythonContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class CyberSecurityPageView(HomePageView):
-    template_name = "cybersecuritypage.html"
-    model = CyberSecurityContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class SoftwareDevelopmentPageView(HomePageView):
-    template_name = "softwaredevelopmentpage.html"
-    model = SoftwareDevelopmentContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class UiUxPageView(HomePageView):
-    template_name = "ui_uxpage.html"
-    model = UiUxContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class MobilePcPageView(HomePageView):
-    template_name = "mobile-pcpage.html"
-    model = MobilePcContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class CryptoPageView(HomePageView):
-    template_name = "cryptopage.html"
-    model = CryptoContent
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class AIPageView(HomePageView):
-    template_name = "aipage.html"
-    model = AIContent
-
-
-class StaffRequiredMixin(UserPassesTestMixin):
-    """Mixin to require staff access"""
-    def test_func(self):
-        return self.request.user.is_staff or self.request.user.is_superuser
-
-
-@method_decorator(csrf_protect, name='dispatch')
-class AdminDashboardView(LoginRequiredMixin, StaffRequiredMixin, TemplateView):
-    """Custom admin dashboard with stats, recent activity, and management tools"""
-    template_name = "admin_dashboard/index.html"
+        return self.model.objects.order_by('-pub_date', '-pk')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        now = timezone.now()
-        week_ago = now - timedelta(days=7)
+        context['topics'] = [
+            (reverse(f'blog:{slug}'), name, slug == self.topic_slug) for slug, name in TOPICS
+        ]
+        context['topic_name'] = self.topic_name
+        context['is_latest'] = self.topic_slug == 'homepage'
+        return context
 
-        # Content stats
-        context['stats'] = {
-            'total_general': GeneralContent.objects.count(),
-            'total_ai': AIContent.objects.count(),
-            'total_crypto': CryptoContent.objects.count(),
-            'total_cyber': CyberSecurityContent.objects.count(),
-            'total_python': PythonContent.objects.count(),
-            'total_software': SoftwareDevelopmentContent.objects.count(),
-            'total_uiux': UiUxContent.objects.count(),
-            'total_mobile': MobilePcContent.objects.count(),
-            'total_jobs': JobUpdatesContent.objects.count(),
-        }
 
-        # Calculate total RSS content
-        context['total_rss_content'] = sum(context['stats'].values())
+class JobUpdatesPageView(HomePageView):
+    template_name = 'jobupdatespage.html'
+    model = models.JobUpdatesContent
+    topic_name = 'Job Updates'
+    topic_slug = 'job-updates-page'
 
-        # RSS Feeds
-        context['rss_feeds'] = RSSFeed.objects.all().order_by('category', 'name')
-        context['active_feeds'] = RSSFeed.objects.filter(is_active=True).count()
-        context['inactive_feeds'] = RSSFeed.objects.filter(is_active=False).count()
 
-        # User stats
-        context['total_users'] = User.objects.count()
-        context['staff_users'] = User.objects.filter(is_staff=True).count()
-        context['recent_users'] = User.objects.filter(date_joined__gte=week_ago).count()
+class PythonPageView(HomePageView):
+    template_name = 'pythonpage.html'
+    model = models.PythonContent
+    topic_name = 'Python'
+    topic_slug = 'python-page'
 
-        # Recent content (last 10 from each major category)
-        context['recent_general'] = GeneralContent.objects.order_by('-pub_date')[:5]
-        context['recent_ai'] = AIContent.objects.order_by('-pub_date')[:5]
 
-        # Bookmarks stats
-        context['total_bookmarks'] = UserBookmark.objects.count()
-        context['recent_bookmarks'] = UserBookmark.objects.filter(created_at__gte=week_ago).count()
+class CyberSecurityPageView(HomePageView):
+    template_name = 'cybersecuritypage.html'
+    model = models.CyberSecurityContent
+    topic_name = 'Cyber Security'
+    topic_slug = 'cyber-security-page'
 
-        # Import models from other apps for comprehensive stats
-        try:
-            from personal_blog.models import BlogPost
-            context['total_blog_posts'] = BlogPost.objects.count()
-            context['recent_blog_posts'] = BlogPost.objects.order_by('-created_at')[:5]
-        except Exception:
-            logger.exception("Failed to load personal blog stats for admin dashboard")
-            context['total_blog_posts'] = 0
-            context['recent_blog_posts'] = []
 
+class SoftwareDevelopmentPageView(HomePageView):
+    template_name = 'softwaredevelopmentpage.html'
+    model = models.SoftwareDevelopmentContent
+    topic_name = 'Software Development'
+    topic_slug = 'software-development-page'
+
+
+class UiUxPageView(HomePageView):
+    template_name = 'ui_uxpage.html'
+    model = models.UiUxContent
+    topic_name = 'UI & UX'
+    topic_slug = 'ui-ux-page'
+
+
+class MobilePcPageView(HomePageView):
+    template_name = 'mobile-pcpage.html'
+    model = models.MobilePcContent
+    topic_name = 'Mobile & PC'
+    topic_slug = 'mobile-pc-page'
+
+
+class CryptoPageView(HomePageView):
+    template_name = 'cryptopage.html'
+    model = models.CryptoContent
+    topic_name = 'Crypto'
+    topic_slug = 'crypto-page'
+
+
+class AIPageView(HomePageView):
+    template_name = 'aipage.html'
+    model = models.AIContent
+    topic_name = 'Artificial Intelligence'
+    topic_slug = 'ai-page'
+
+
+class AdminDashboardView(OwnerRequiredMixin, TemplateView):
+    template_name = 'admin_dashboard/index.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        feeds = models.RSSFeed.objects.all()
+        posts = BlogPost.objects.all()
+        if not self.request.user.is_superuser:
+            posts = posts.filter(author=self.request.user)
+        context.update(
+            rss_feeds=feeds,
+            active_feeds=feeds.filter(is_active=True).count(),
+            failed_feeds=feeds.filter(is_active=True).exclude(fetch_error='').count(),
+            last_success=feeds.filter(is_active=True, last_fetched__isnull=False)
+                              .order_by('-last_fetched').values_list('last_fetched', flat=True).first(),
+            total_rss_content=sum(model.objects.count() for model in CONTENT_MODELS.values()),
+            recent_blog_posts=posts.order_by('-created_at')[:5],
+        )
         return context

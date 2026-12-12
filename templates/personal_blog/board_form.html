@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | superBlog{% endblock %}
+
+{% block content %}
+<section>
+    <header class="main"><h1>{{ title }}</h1></header>
+    <form method="post" class="editor-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <ul class="actions">
+            <li><button type="submit" class="primary">Create Board</button></li>
+            <li><a href="{% url 'personal_blog:my_boards' %}" class="button">Cancel</a></li>
+        </ul>
+    </form>
+</section>
+{% endblock %}

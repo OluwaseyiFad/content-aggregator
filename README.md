@@ -6,13 +6,13 @@ Visitors don't need an account. Everything public is readable straight away, and
 
 ## What's on the site
 
-- **Tech News:** articles pulled from RSS feeds and grouped into Artificial Intelligence, Cyber Security, Software Development, UI & UX, Mobile & PC, Crypto and Job Updates. Feeds are refreshed every 12 hours, and articles older than 30 days are cleaned up weekly.
+- **Tech News:** articles grouped into Artificial Intelligence, Cyber Security, Software Development, Python, UI & UX, Mobile & PC, Crypto and Job Updates.
 - **Personal Blog:** posts with code snippets and image galleries, plus progress boards.
-- **Owner tools:** a dashboard with feed and content stats, and the Django admin for managing feeds and posts. They appear in the menu only after you sign in at `/admin/`.
+- **Owner tools:** a dashboard with feed health and recent posts. Manage feeds in Django admin and pick public or private when creating a board.
 
 ## Stack
 
-Python 3.12 · Django 4.2 · PostgreSQL · feedparser · gunicorn · WhiteNoise · Docker
+Python 3.12 · Django 5.2 LTS · PostgreSQL · feedparser · Gunicorn · WhiteNoise · Docker
 
 ## Run it locally
 
@@ -28,59 +28,64 @@ pip install -r requirements.txt
 export DEVELOPMENT_MODE=True DEBUG=True
 
 python manage.py migrate
-python manage.py createsuperuser   # your owner account, used at /admin/
-python manage.py fetch_feeds       # pull articles once (takes about a minute)
+python manage.py createsuperuser
+python manage.py fetch_feeds
 python manage.py runserver
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. Sign in at `/admin/` to see the owner tools. Both the blog and admin editors accept HTML and can insert uploaded images.
 
 ### Refreshing feeds
 
-`fetch_feeds` fetches every feed group once. Feeds that are unreachable or time out (20 seconds each) are skipped and logged, and the rest still save.
+The first migration run adds the default feeds. Enable, disable or edit them in **Django admin → RSS feeds**. The owner dashboard shows the most recent attempt, success and error for each feed.
 
 ```bash
-python manage.py fetch_feeds            # fetch all feed groups
+python manage.py fetch_feeds            # fetch enabled feeds
 python manage.py fetch_feeds --cleanup  # also delete articles older than 30 days
 ```
 
-Run it on a schedule (cron, or your host's scheduled tasks) instead of keeping background workers running. The Celery tasks in `blog/tasks.py` still work if you prefer Celery locally: start Redis, then `celery -A content_aggregator worker` and `celery -A content_aggregator beat`.
+The importer skips unavailable feeds and stores articles without depending on publisher images. It exits with an error if every enabled feed fails. Schedule the command with cron or your host's scheduled tasks. If you prefer Celery, start Redis and run `celery -A content_aggregator worker` and `celery -A content_aggregator beat` instead.
 
 ## Deploy
 
-The included `Dockerfile` builds a small production image that runs on any server with Docker or any container platform (Fly.io, Render, Railway and similar):
+The Docker image collects static files at build time, runs migrations at startup, and serves Django on port 8000.
 
-- static files are collected at build time and served by WhiteNoise
-- migrations run when the container starts
-- gunicorn serves the app on port **8000** with one threaded worker, which keeps memory use around 80 MB
+1. Set `DATABASE_URL`, `SECRET_KEY`, `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS`.
+2. Put Gunicorn behind your HTTPS proxy and keep port 8000 private. Have the proxy discard any client-supplied `X-Forwarded-Proto` and set its own value. Set a request body limit of 24 MB at the proxy if available.
+3. Mount persistent storage at `/app/media`. For a separate media origin, route a hostname on a different registrable domain to the same container and set `MEDIA_ORIGIN`. That host serves only raster images under `/media/`. To serve those files independently, set `SERVE_MEDIA=False` and point the media host at the same storage.
+4. Schedule `python manage.py fetch_feeds` every 12 hours and optionally run it with `--cleanup` weekly.
 
-A minimal production setup:
+### Owner sign-in
 
-1. **Database:** create a PostgreSQL database and set `DATABASE_URL`.
-2. **App:** build the Dockerfile, expose port 8000, and set the environment variables below. Put it behind your platform's HTTPS proxy or load balancer.
-3. **Uploads:** mount persistent storage at `/app/media` so uploaded images survive redeploys, or set `SERVE_MEDIA=False` and serve media from object storage.
-4. **Feed refresh:** schedule `python manage.py fetch_feeds` every 12 hours with your platform's cron or scheduled jobs, run inside the app container.
-5. **Cleanup:** optionally schedule `python manage.py fetch_feeds --cleanup` once a week to delete articles older than 30 days.
-6. **Owner account:** run `python manage.py createsuperuser` once inside the container, then sign in at `/admin/`.
+Production requires an authenticator or recovery code at `/admin/login/`. Existing staff accounts need to enroll after the migration. Run these commands from a private container shell:
 
-No Celery worker, Celery Beat or Redis is needed in production.
+```bash
+python manage.py createsuperuser             # only if you don't already have an owner account
+python manage.py setup_owner_otp owner       # import the printed setup URI into an authenticator
+python manage.py addstatictoken owner        # store the one-time recovery code somewhere private
+```
+
+Replace `owner` with your username. Keep the setup URI and recovery code out of logs and chat. Too many failed sign-in attempts trigger a 15-minute lockout.
 
 ### Environment variables
 
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Yes (production) | PostgreSQL connection string |
-| `SECRET_KEY` | Yes | Django secret key |
+| `SECRET_KEY` | Yes (production) | Stable, randomly generated Django secret key |
 | `ALLOWED_HOSTS` | Yes | Comma-separated hostnames, e.g. `news.example.com` |
-| `CSRF_TRUSTED_ORIGINS` | Yes | Full origins for forms such as the admin login, e.g. `https://news.example.com` |
+| `CSRF_TRUSTED_ORIGINS` | Yes | Full origins, e.g. `https://news.example.com` |
+| `MEDIA_ORIGIN` | No | Separate HTTPS origin for uploads, e.g. `https://example-media.com` |
+| `SERVE_MEDIA` | No | Serve uploaded images from Django (default `True`) |
+| `DEVELOPMENT_MODE` | No | `True` selects SQLite and development defaults |
 | `DEBUG` | No | `True` only for local development (default `False`) |
-| `DEVELOPMENT_MODE` | No | `True` uses SQLite instead of `DATABASE_URL` |
-| `SERVE_MEDIA` | No | Serve uploaded files from Django (default `True`; set `False` if media moves to object storage) |
 
-In production the app expects to sit behind an HTTPS proxy. It trusts the proxy's `X-Forwarded-Proto` header and redirects HTTP to HTTPS, so make sure your proxy sets that header.
+To check production settings, run `python manage.py check --deploy --fail-level WARNING` inside the container.
 
 ## Tests
 
 ```bash
-DEVELOPMENT_MODE=True DEBUG=True python manage.py test tests
+DEVELOPMENT_MODE=True DEBUG=True python manage.py test
 ```
+
+GitHub Actions runs the tests and audits `requirements.txt`. Regenerate the pins from `requirements.in` with `uv pip compile requirements.in --upgrade --python-version 3.12 --no-header --no-annotate -o requirements.txt`.

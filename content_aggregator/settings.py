@@ -10,9 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.1/ref/settings/
 """
 import os
-import dj_database_url
+from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 from dotenv import load_dotenv
@@ -102,12 +105,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("SECRET_KEY", get_random_secret_key())
+DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "False") == "True"
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if not DEVELOPMENT_MODE:
+        raise ImproperlyConfigured("SECRET_KEY is required in production.")
+    SECRET_KEY = get_random_secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+ALLOWED_HOSTS = [
+    host.strip() for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if host.strip()
+]
 
 # Full origins (https://example.com) allowed to submit forms, e.g. the admin login.
 CSRF_TRUSTED_ORIGINS = [o for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
@@ -116,12 +126,10 @@ CSRF_TRUSTED_ORIGINS = [o for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split("
 # with a persistent volume). Turn off if media moves to object storage.
 SERVE_MEDIA = os.getenv("SERVE_MEDIA", "True") == "True"
 
-DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "False") == "True"
-
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'content_aggregator.apps.OwnerAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -134,23 +142,24 @@ INSTALLED_APPS = [
 
     # Third-Party Apps
     'django_celery_beat',
-    "django_apscheduler",
-    "reset_migrations",
-    "crispy_forms",
-    'bootstrap4',
-    'ckeditor',
-    'ckeditor_uploader',
+    'axes',
+    'django_otp',
+    'django_otp.plugins.otp_totp',
+    'django_otp.plugins.otp_static',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'content_aggregator.media.MediaHostMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'content_aggregator.urls'
@@ -167,6 +176,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'django.template.context_processors.media',
+                'content_aggregator.owner.owner_access',
             ],
         },
     },
@@ -240,26 +250,23 @@ STATICFILES_DIRS = (os.path.join(BASE_DIR, "static"),)
 
 
 # Media files (user uploads)
-MEDIA_URL = '/media/'
+MEDIA_ORIGIN = os.getenv('MEDIA_ORIGIN', '').strip().rstrip('/')
+if MEDIA_ORIGIN:
+    media_origin = urlsplit(MEDIA_ORIGIN)
+    if (
+        media_origin.scheme != 'https' or not media_origin.hostname
+        or media_origin.netloc != media_origin.hostname
+        or media_origin.path or media_origin.query or media_origin.fragment
+        or any(media_origin.hostname == host or
+               (host.startswith('.') and media_origin.hostname.endswith(host))
+               for host in ALLOWED_HOSTS)
+    ):
+        raise ImproperlyConfigured('MEDIA_ORIGIN must be a separate HTTPS origin.')
+    ALLOWED_HOSTS.append(media_origin.hostname)
+
+MEDIA_URL = f'{MEDIA_ORIGIN}/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-# CKEditor settings
-CKEDITOR_UPLOAD_PATH = 'upload/'
-CKEDITOR_BASEPATH = "/static/ckeditor/ckeditor/"
-
-# CKEditor configuration
-CKEDITOR_CONFIGS = {
-    'default': {
-        'toolbar': 'full',
-        'height': 400,
-        'width': '100%',
-        'extraPlugins': ','.join([
-            'codesnippet',
-            'uploadimage',
-        ]),
-        'codeSnippet_theme': 'monokai_sublime',
-    },
-}
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
 
 # Default primary key field type
@@ -288,14 +295,19 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('MY_EMAIL')
 EMAIL_HOST_PASSWORD = os.environ.get('MY_PASSWORD')
 
-CRISPY_TEMPLATE_PACK = 'bootstrap4'
-
-# Only the site owner signs in, privately, through the Django admin.
 LOGIN_URL = '/admin/login/'
-LOGIN_REDIRECT_URL = '/home/'
+LOGIN_REDIRECT_URL = '/admin/'
+ADMIN_REQUIRE_OTP = not DEVELOPMENT_MODE or os.getenv('ADMIN_REQUIRE_OTP') == 'True'
+OTP_TOTP_ISSUER = 'superBlog'
 
-# CKEditor: isolate uploads per user so users cannot browse each other's files
-CKEDITOR_RESTRICT_BY_USER = True
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+AXES_FAILURE_LIMIT = 5
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_RESET_ON_SUCCESS = True
 
 # Production security hardening — only active when DEBUG is off
 if not DEBUG:
